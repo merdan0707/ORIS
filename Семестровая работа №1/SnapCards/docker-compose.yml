@@ -1,0 +1,39 @@
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: snapcards-app
+    ports:
+      - "8888:8888"
+    environment:
+      SERVER_HOST: "*"
+      SERVER_PORT: "8888"
+      DB_CONNECTION_STRING: "Host=db;Port=5432;Database=snapcards;Username=postgres;Password=Your_Password"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17
+    container_name: snapcards-db
+    environment:
+      POSTGRES_DB: snapcards
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Your_Password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./Database:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d snapcards"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Вход — SnapCards</title>
+
+    <link rel="icon" href="images/favicon.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@100..900&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/account.css">
+
+    <script src="js/login.js" defer></script>
+</head>
+<body class="account-page">
+
+<main class="auth">
+    <a class="logo logo--large" href="/cards.html" aria-label="SnapCards — каталог"></a>
+
+    <section class="auth__card" aria-labelledby="loginTitle">
+        <h1 class="auth__title" id="loginTitle">Вход в аккаунт</h1>
+        <p class="auth__subtitle">Введите email и пароль, указанные при регистрации.</p>
+
+        <!-- Форма входа: скрывается, когда пользователь уже вошёл -->
+        <form class="auth__form" id="loginForm">
+            <div class="field">
+                <label class="field__label" for="email">Email</label>
+                <input class="field__control" type="email" id="email" name="email"
+                       autocomplete="email" placeholder="you@example.com" required>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="password">Пароль</label>
+                <input class="field__control" type="password" id="password" name="password"
+                       autocomplete="current-password" required>
+            </div>
+
+            <button class="button button--primary button--wide" type="submit" id="loginButton">Войти</button>
+
+            <p class="auth__footer">
+                Нет аккаунта?
+                <a class="auth__link" href="/register.html">Зарегистрироваться</a>
+            </p>
+        </form>
+
+        <!-- Блок для уже вошедшего пользователя -->
+        <div class="auth__user" id="userInfo" hidden>
+            <h2 class="auth__title">Вы вошли в аккаунт!</h2>
+
+            <dl class="details-list auth__user-details">
+                <div class="details-list__row">
+                    <dt class="details-list__term">Имя</dt>
+                    <dd class="details-list__value" id="username"></dd>
+                </div>
+                <div class="details-list__row">
+                    <dt class="details-list__term">Роль</dt>
+                    <dd class="details-list__value" id="userRole"></dd>
+                </div>
+            </dl>
+
+            <div class="auth__actions">
+                <a class="button button--secondary" href="/profile.html">Мой профиль</a>
+                <button class="button button--primary" id="logoutButton" type="button">Выйти</button>
+            </div>
+        </div>
+
+        <p class="status" id="statusMessage" role="status" aria-live="polite"></p>
+    </section>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "Host": "127.0.0.1",
+  "Port": 8080,
+  "Path": "static/",
+  "ConnectionString": "Host=localhost;Port=5432;Database=database;Username=postgres;Password=********"
+}

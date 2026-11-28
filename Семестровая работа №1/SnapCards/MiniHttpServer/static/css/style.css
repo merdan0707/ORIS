@@ -1,0 +1,1416 @@
+/* SnapCards — style.css
+   Оглавление:
+     1. Переменные
+     2. База (сброс и общие элементы)
+     3. Общие компоненты: иконки, кнопки, логотип
+     4. Каркас: шапка, боковое меню, main, подвал
+     5. Страница списка карт
+     5b. Страница карточки
+     6. Адаптивность
+*/
+
+
+/* 1. Переменные */
+
+:root {
+    /* Цвета */
+    --color-bg: rgb(11, 14, 17);
+    --color-surface: rgb(19, 23, 27);
+    --color-surface-hover: rgb(32, 37, 43);
+    --color-border: rgb(67, 74, 86);
+    --color-text: rgb(176, 186, 197);
+    --color-text-strong: rgb(255, 255, 255);
+    --color-accent: rgb(163, 93, 202);
+    --color-accent-hover: rgb(151, 70, 195);
+    --color-accent-soft: rgba(163, 93, 202, 0.25);
+    --color-cost: rgb(36, 99, 190);
+    --color-power: rgb(232, 116, 28);
+
+    /* Шрифт */
+    --font-main: Onest, "Segoe UI", Roboto, sans-serif;
+
+    /* Формы и эффекты */
+    --radius-small: 6px;
+    --radius-medium: 10px;
+    --shadow-popup: 0 8px 24px rgba(0, 0, 0, 0.5);
+    --transition-fast: 0.15s;
+
+    /* Размеры каркаса */
+    --header-height: 50px;
+    --sidebar-width-collapsed: 48px;
+    --sidebar-width-expanded: 270px;
+    --container-width: min(100%, 90vw);
+
+    /* Слои */
+    --z-popup: 20;
+    --z-header: 50;
+    --z-sidebar: 100;
+}
+
+
+/* 2. База */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-color: var(--color-accent) var(--color-surface);
+}
+
+body {
+    /* Ширина бокового меню; меняется классом .is-sidebar-open (см. layout.js) */
+    --sidebar-width: var(--sidebar-width-collapsed);
+
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding-left: var(--sidebar-width);
+    overflow-x: hidden;
+    overflow-wrap: break-word;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    font-family: var(--font-main);
+    font-size: 16px;
+    line-height: 1.65;
+    transition: padding-left 0.2s;
+}
+
+body.is-sidebar-open {
+    --sidebar-width: var(--sidebar-width-expanded);
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+ul {
+    list-style: none;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+}
+
+button,
+input,
+select {
+    border: 0;
+    color: inherit;
+    font: inherit;
+    background: none;
+}
+
+button {
+    cursor: pointer;
+}
+
+option {
+    color: var(--color-text-strong);
+    background-color: var(--color-surface);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}
+
+
+/* 3. Общие компоненты */
+/* Иконки (спрайт лежит в начале body) */
+
+.icon-sprite {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+}
+
+.icon {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    fill: currentColor;
+    display: block;
+    align-content: center;
+}
+
+.icon--small {
+    width: 14px;
+    height: 14px;
+}
+
+.icon--large {
+    width: 25px;
+    height: 25px;
+}
+
+/* Иконки, нарисованные линией, а не заливкой */
+.icon--stroke {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Кнопки */
+
+.button {
+    height: 34px;
+    padding-inline: 16px;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: var(--radius-small);
+    transition: background-color var(--transition-fast),
+                border-color var(--transition-fast),
+                color var(--transition-fast);
+}
+
+.button--primary {
+    color: var(--color-text-strong);
+    background-color: var(--color-accent);
+}
+
+.button--primary:hover {
+    background-color: var(--color-accent-hover);
+}
+
+.button--secondary {
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+}
+
+.button--secondary:hover {
+    color: var(--color-text-strong);
+    border-color: var(--color-text-strong);
+}
+
+/* Логотип */
+
+.logo {
+    display: block;
+    height: var(--logo-height, 35px);
+    aspect-ratio: 3114 / 802;
+    background: url("../images/Marvel-Snap-Zone-Logo-Version-2.png") center / cover no-repeat;
+}
+
+.logo--large {
+    --logo-height: 50px;
+}
+
+
+/* 4. Каркас */
+/* Шапка сайта */
+
+.site-header {
+    position: relative;
+    z-index: var(--z-header);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.site-header__inner {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 50%) 1fr;
+    align-items: center;
+    width: var(--container-width);
+    min-height: var(--header-height);
+    margin-inline: auto;
+    padding-inline: 20px;
+}
+
+.site-header__search {
+    margin-inline: 10px;
+}
+
+.site-header__profile {
+    justify-self: end;
+    color: var(--color-text-strong);
+    transition: color 0.12s;
+}
+
+.site-header__profile:hover {
+    color: var(--color-accent);
+}
+
+/* Поиск в шапке */
+
+.header-search {
+    display: flex;
+    align-items: center;
+    height: 35px;
+    border: 1px solid var(--color-accent);
+    border-radius: 50px;
+    transition: border-color 0.12s, box-shadow 0.12s;
+}
+
+.header-search:focus-within {
+    border-color: var(--color-accent-hover);
+    box-shadow: 0 0 0 1px var(--color-accent-hover);
+}
+
+.header-search__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding-inline: 15px;
+    outline: none;
+}
+
+.header-search__input::placeholder {
+    color: var(--color-text);
+    opacity: 0.7;
+}
+
+.header-search__button {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 35px;
+    height: 35px;
+    margin-right: 4px;
+    border-radius: 50%;
+    transition: color 0.2s;
+}
+
+.header-search__button:hover {
+    color: var(--color-accent-hover);
+}
+
+/* Боковое меню */
+
+.sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: var(--z-sidebar);
+    display: flex;
+    flex-direction: column;
+    width: var(--sidebar-width);
+    background-color: var(--color-bg);
+    border-right: 1px solid var(--color-border);
+    user-select: none;
+    transition: width 0.2s;
+}
+
+/* Кнопка сворачивания: наполовину выступает за край меню */
+.sidebar__toggle {
+    position: absolute;
+    top: var(--header-height);
+    right: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    transform: translate(50%, -50%);
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.sidebar__toggle:hover {
+    color: var(--color-text-strong);
+    border-color: var(--color-text-strong);
+}
+
+.sidebar__toggle-icon {
+    width: 14px;
+    height: 14px;
+    transition: transform 0.2s;
+}
+
+.is-sidebar-open .sidebar__toggle-icon {
+    transform: rotate(180deg);
+}
+
+/* Верхняя часть: логотип сайта (высота = высота шапки, чтобы совпадали линии) */
+.sidebar__brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    height: calc(var(--header-height) + 1px);
+    background-color: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.is-sidebar-open .sidebar__brand {
+    justify-content: flex-start;
+    padding-inline: 12px;
+}
+
+.sidebar__brand-link {
+    display: flex;
+    padding: 3px;
+}
+
+.sidebar__logo {
+    width: auto;
+}
+
+.sidebar__logo--mini {
+    max-height: 20px;
+}
+
+.sidebar__logo--full {
+    display: none;
+    height: 28px;
+}
+
+.is-sidebar-open .sidebar__logo--mini {
+    display: none;
+}
+
+.is-sidebar-open .sidebar__logo--full {
+    display: block;
+}
+
+/* Переключатель игры */
+.sidebar__game {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: var(--header-height);
+    padding-inline: 6px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.is-sidebar-open .sidebar__game {
+    padding: 0 24px 0 12px;
+}
+
+.game-switch {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 34px;
+    padding: 5px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-small);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.is-sidebar-open .game-switch {
+    flex: 1;
+    padding-inline: 10px;
+    background-color: var(--color-surface-hover);
+    border-color: var(--color-border);
+}
+
+.is-sidebar-open .game-switch:hover {
+    background-color: var(--color-border);
+    border-color: var(--color-text-strong);
+}
+
+.game-switch__icon {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    background: url("../images/Marvel-Snap-Icon.webp") center / cover;
+    border-radius: 4px;
+}
+
+.game-switch__name {
+    display: none;
+    overflow: hidden;
+    color: var(--color-text-strong);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.is-sidebar-open .game-switch__name {
+    display: block;
+}
+
+/* Пункты меню: один список и для свёрнутого, и для развёрнутого вида */
+.sidebar__menu {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+}
+
+.menu__item + .menu__item {
+    margin-top: 4px;
+}
+
+.menu__link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 36px;
+    padding-inline: 8px;
+    white-space: nowrap;
+    border-radius: 8px;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.menu__link:hover {
+    color: var(--color-text-strong);
+    background-color: var(--color-surface-hover);
+}
+
+.menu__link--active {
+    color: var(--color-accent);
+    background-color: var(--color-accent-soft);
+}
+
+.menu__label {
+    display: none;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.is-sidebar-open .menu__label {
+    display: block;
+}
+
+/* Основная область */
+
+.main {
+    flex: 1;
+    width: 100%;
+}
+
+.main__container {
+    width: var(--container-width);
+    margin-inline: auto;
+    padding: 20px;
+}
+
+/* Подвал */
+
+.site-footer {
+    margin-top: 48px;
+    padding-block: 48px 32px;
+    background-color: var(--color-surface);
+}
+
+.site-footer__inner {
+    display: grid;
+    gap: 40px;
+    width: var(--container-width);
+    margin-inline: auto;
+    padding-inline: 20px;
+}
+
+.site-footer__brand {
+    justify-self: center;
+}
+
+.site-footer__links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+}
+
+.site-footer__copyright {
+    font-size: 14px;
+    text-align: center;
+}
+
+.footer-menu {
+    display: flex;
+    font-size: 18px;
+}
+
+.footer-menu--inline {
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 8px 36px;
+}
+
+.footer-menu--stacked {
+    flex-direction: column;
+    gap: 14px;
+}
+
+.footer-menu__link {
+    transition: color var(--transition-fast);
+}
+
+.footer-menu__link:hover {
+    color: var(--color-accent);
+}
+
+
+/* 5. Страница списка карт */
+
+.cards-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+/* Хлебные крошки */
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.breadcrumb__link:hover,
+.breadcrumb__link--current {
+    color: var(--color-text-strong);
+}
+
+/* Заголовок и вкладки */
+
+.cards-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.cards-page__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+}
+
+.cards-page__title {
+    color: var(--color-text-strong);
+    font-size: clamp(26px, 4vw, 36px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.cards-page__subtitle {
+    font-size: 14px;
+}
+
+/* ---------- Форма управления списком ---------- */
+
+.cards-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* ---------- Панель: поиск, сортировка, вид ---------- */
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.toolbar__right {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+/* Поле поиска по названию и тексту способности */
+
+.search-field {
+    display: flex;
+    align-items: center;
+    flex: 1 1 280px;
+    gap: 8px;
+    height: 38px;
+    padding-inline: 12px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    transition: border-color var(--transition-fast);
+}
+
+.search-field:focus-within {
+    border-color: var(--color-accent);
+}
+
+.search-field__input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    outline: none;
+}
+
+/* Сортировка: «Sort Name ⌄» и кнопка направления */
+
+.sort {
+    display: flex;
+    gap: 8px;
+}
+
+.sort__field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 38px;
+    padding-inline: 12px 4px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+}
+
+.sort__label {
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+.sort__select {
+    height: 100%;
+    color: var(--color-text-strong);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.sort__direction {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    cursor: pointer;
+    transition: border-color var(--transition-fast);
+}
+
+.sort__direction:hover {
+    border-color: var(--color-accent);
+}
+
+.sort__direction-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.sort__direction-icon {
+    transition: transform 0.2s;
+}
+
+.sort__direction-input:checked + .sort__direction-icon {
+    transform: rotate(180deg);
+}
+
+.sort__direction-input:focus-visible + .sort__direction-icon {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 4px;
+}
+
+/* Переключатель вида: галерея / компактная / список */
+
+.view-switch {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+}
+
+.view-switch__button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 30px;
+    border-radius: 4px;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.view-switch__button:hover,
+.view-switch__button[aria-pressed="true"] {
+    color: var(--color-text-strong);
+}
+
+.view-switch__button[aria-pressed="true"] {
+    background-color: rgba(163, 93, 202, 0.35);
+}
+
+/* Настройки галереи: сколько карточек в ряду (на узких экранах скрыто) */
+
+.gallery-settings {
+    position: relative;
+    display: none;
+}
+
+.gallery-settings__toggle {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    list-style: none;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.gallery-settings__toggle::-webkit-details-marker {
+    display: none;
+}
+
+.gallery-settings__toggle:hover,
+.gallery-settings[open] .gallery-settings__toggle {
+    color: var(--color-text-strong);
+    border-color: var(--color-accent);
+}
+
+.gallery-settings__panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: var(--z-popup);
+    width: 260px;
+    padding: 14px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+    box-shadow: var(--shadow-popup);
+}
+
+.gallery-settings__title {
+    margin-bottom: 12px;
+    color: var(--color-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.gallery-settings__line {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
+.gallery-settings__value {
+    color: var(--color-text-strong);
+    font-weight: 700;
+}
+
+.gallery-settings__range {
+    width: 100%;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+}
+
+/* ---------- Фильтры ---------- */
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.filters__actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.filter {
+    position: relative;
+}
+
+.filter__toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding-inline: 12px;
+    font-size: 14px;
+    list-style: none;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    cursor: pointer;
+    transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.filter__toggle::-webkit-details-marker {
+    display: none;
+}
+
+/* Стрелка-шеврон рисуется рамкой */
+.filter__toggle::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+    transition: transform 0.2s;
+}
+
+.filter[open] .filter__toggle::after {
+    transform: rotate(-135deg) translateY(-2px);
+}
+
+/* Подсветка: наведение, открыт или выбран хотя бы один чип */
+.filter__toggle:hover,
+.filter[open] .filter__toggle,
+.filter:has(:checked) .filter__toggle {
+    color: var(--color-text-strong);
+    border-color: var(--color-accent);
+}
+
+.filter__panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: var(--z-popup);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: max-content;
+    max-width: min(90vw, 360px);
+    padding: 10px;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-medium);
+    box-shadow: var(--shadow-popup);
+}
+
+/* Чип: чекбокс, оформленный как кнопка */
+
+.chip {
+    position: relative;
+    cursor: pointer;
+}
+
+.chip__input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.chip__label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 30px;
+    padding-inline: 12px;
+    font-size: 14px;
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    user-select: none;
+    transition: background-color var(--transition-fast),
+                border-color var(--transition-fast),
+                color var(--transition-fast);
+}
+
+.chip:hover .chip__label {
+    color: var(--color-text-strong);
+    background-color: var(--color-surface-hover);
+}
+
+.chip__input:checked + .chip__label {
+    color: var(--color-text-strong);
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.chip__input:focus-visible + .chip__label {
+    outline: 2px solid var(--color-accent-hover);
+    outline-offset: 2px;
+}
+
+/* ---------- Счётчик результатов ---------- */
+
+.results {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.results__count {
+    color: var(--color-text-strong);
+    font-size: 22px;
+    font-weight: 700;
+}
+
+/* ---------- Сетка карточек ---------- */
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+/* Вид «компактная галерея» */
+.cards-grid[data-view="compact"] {
+    gap: 6px;
+}
+
+/* Вид «текстовый список» */
+.cards-grid[data-view="text"] {
+    grid-template-columns: 1fr;
+    gap: 2px;
+}
+
+/* ---------- Карточка ---------- */
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 100%;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-medium);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.card:hover {
+    background-color: var(--color-surface);
+    border-color: var(--color-border);
+}
+
+.card__art {
+    position: relative;
+    display: block;
+    aspect-ratio: 1 / 1;
+}
+
+.card__image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* Значки стоимости и силы лежат на углах самой карты.
+   Если на ваших картинках они сидят иначе — меняйте значения inset. */
+.card__stats {
+    position: absolute;
+    inset: 4% 18% auto;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.card__cost,
+.card__power {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: var(--color-text-strong);
+    font-size: 14px;
+    font-weight: 700;
+    border: 2px solid var(--color-text-strong);
+    border-radius: 50%;
+}
+
+.card__cost {
+    background-color: var(--color-cost);
+}
+
+.card__power {
+    background-color: var(--color-power);
+}
+
+.card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.card__name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.card__badge {
+    flex-shrink: 0;
+    padding-inline: 6px;
+    color: var(--color-text-strong);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+}
+
+.card__ability {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 14px;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.card__trigger {
+    color: var(--color-text-strong);
+}
+
+/* Карточка в компактной галерее: без текста способности */
+
+.cards-grid[data-view="compact"] .card {
+    padding: 4px;
+}
+
+.cards-grid[data-view="compact"] .card__name {
+    font-size: 13px;
+}
+
+.cards-grid[data-view="compact"] .card__ability {
+    display: none;
+}
+
+/* Карточка в текстовом списке: строка с миниатюрой */
+
+.cards-grid[data-view="text"] .card {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 8px;
+}
+
+.cards-grid[data-view="text"] .card__art {
+    flex: 0 0 48px;
+}
+
+.cards-grid[data-view="text"] .card__stats {
+    display: none;
+}
+
+.cards-grid[data-view="text"] .card__header {
+    flex: 0 0 260px;
+}
+
+.cards-grid[data-view="text"] .card__ability {
+    display: block;
+    flex: 1;
+}
+
+/* ---------- Подгрузка ---------- */
+
+.load-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+
+/* ==========================================================================
+   5b. Страница карточки
+   ========================================================================== */
+
+.card-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: 100%;
+}
+
+/* Картинка карты: общий компонент (hero, плитки, варианты) */
+.card-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+/* ---------- Заголовок ---------- */
+
+.card-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+}
+
+.card-page__title {
+    color: var(--color-text-strong);
+    font-size: clamp(28px, 4vw, 40px);
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+/* Метка-ссылка (тип способности и т. п.) */
+.pill {
+    padding: 2px 12px;
+    color: var(--color-accent);
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--color-accent);
+    border-radius: var(--radius-small);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.pill:hover {
+    color: var(--color-text-strong);
+    background-color: var(--color-accent-soft);
+}
+
+/* ---------- Верх страницы: картинка + данные ---------- */
+
+.card-page__hero {
+    display: grid;
+    grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+    align-items: start;
+    gap: 32px 48px;
+}
+
+.card-page__art {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.card-page__art .card-image {
+    aspect-ratio: 1 / 1;
+}
+
+.card-page__flavor {
+    font-style: italic;
+    text-align: center;
+}
+
+/* ---------- Блок «Card details» ---------- */
+
+.card-details {
+    max-width: 680px;
+}
+
+.card-details__title {
+    margin-bottom: 16px;
+    color: var(--color-text-strong);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.card-details__subtitle {
+    margin-top: 24px;
+    margin-bottom: 4px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Стоимость, сила, серия */
+
+.card-details__stats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px 24px;
+    padding-bottom: 16px;
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stat--end {
+    align-items: flex-end;
+    margin-left: auto;
+}
+
+.stat__label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.stat__badge {
+    display: grid;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    color: var(--color-text-strong);
+    font-size: 24px;
+    font-weight: 700;
+}
+
+.stat__badge--cost {
+    background-color: var(--color-cost);
+    border-radius: 50%;
+}
+
+/* Сила — шестиугольник, как в игре */
+.stat__badge--power {
+    background-color: var(--color-power);
+    clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+}
+
+.series-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    color: var(--color-text-strong);
+    font-size: 15px;
+    font-weight: 600;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-small);
+    transition: border-color var(--transition-fast);
+}
+
+.series-badge:hover {
+    border-color: var(--color-accent);
+}
+
+.series-badge__code {
+    color: var(--color-accent);
+}
+
+/* Список «параметр — значение» (<dl>) */
+
+.details-list {
+    border-bottom: 1px solid var(--color-border);
+}
+
+.details-list__row {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 16px;
+    padding-block: 12px;
+    border-top: 1px solid var(--color-border);
+}
+
+.details-list__value {
+    color: var(--color-text-strong);
+}
+
+.details-list__value a {
+    color: var(--color-accent);
+    transition: color var(--transition-fast);
+}
+
+.details-list__value a:hover {
+    color: var(--color-accent-hover);
+}
+
+.ability-trigger {
+    font-weight: 700;
+}
+
+
+/* ==========================================================================
+   6. Адаптивность (mobile-first: базовые стили — для телефона)
+   ========================================================================== */
+
+/* Телефон: меню раскрывается поверх контента, а не сдвигает его */
+@media (max-width: 700px) {
+    body {
+        padding-left: var(--sidebar-width-collapsed);
+    }
+
+    .site-header__inner {
+        grid-template-columns: auto 1fr auto;
+        gap: 12px;
+    }
+
+    .logo {
+        --logo-height: 28px;
+    }
+
+    .site-footer__links {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Узкие экраны: панели фильтров на всю ширину блока */
+@media (max-width: 600px) {
+    .filters {
+        position: relative;
+    }
+
+    .filter {
+        position: static;
+    }
+
+    .filter__panel {
+        right: 0;
+        width: auto;
+        max-width: none;
+    }
+
+    .filters__actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .cards-grid[data-view="text"] .card__header {
+        flex: 1;
+    }
+
+    .cards-grid[data-view="text"] .card__ability {
+        display: none;
+    }
+}
+
+/* Планшет: 4 карточки в ряду */
+@media (min-width: 601px) {
+    .cards-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* Десктоп: число карточек выбирает слайдер (--cards-per-row ставит JS) */
+@media (min-width: 1101px) {
+    .cards-grid {
+        grid-template-columns: repeat(var(--cards-per-row, 6), minmax(0, 1fr));
+    }
+
+    .gallery-settings {
+        display: block;
+    }
+}
+
+/* Страница карточки: колонки складываются в одну */
+@media (max-width: 900px) {
+    .card-page__hero {
+        grid-template-columns: 1fr;
+    }
+
+    .card-page__art {
+        max-width: 420px;
+        margin-inline: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    .details-list__row {
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 12px;
+    }
+}

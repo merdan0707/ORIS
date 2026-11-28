@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Регистрация — SnapCards</title>
+
+    <link rel="icon" href="images/favicon.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@100..900&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/account.css">
+
+    <script src="js/register.js" defer></script>
+</head>
+<body class="account-page">
+
+<main class="auth">
+    <a class="logo logo--large" href="/cards.html" aria-label="SnapCards — каталог"></a>
+
+    <section class="auth__card" aria-labelledby="registerTitle">
+        <h1 class="auth__title" id="registerTitle">Регистрация</h1>
+        <p class="auth__subtitle">Создайте аккаунт, чтобы войти на сайт.</p>
+
+        <form class="auth__form" id="registerForm">
+            <div class="field">
+                <label class="field__label" for="username">Имя пользователя</label>
+                <input class="field__control" type="text" id="username" name="username"
+                       autocomplete="username" minlength="3" maxlength="32" required>
+                <span class="field__hint">3–32 символа: латинские буквы, цифры и знак подчёркивания.</span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="email">Email</label>
+                <input class="field__control" type="email" id="email" name="email"
+                       autocomplete="email" placeholder="you@example.com" maxlength="120" required>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="password">Пароль</label>
+                <input class="field__control" type="password" id="password" name="password"
+                       autocomplete="new-password" minlength="8" required>
+                <span class="field__hint">Не короче 8 символов.</span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="confirmPassword">Повторите пароль</label>
+                <input class="field__control" type="password" id="confirmPassword" name="confirmPassword"
+                       autocomplete="new-password" minlength="8" required>
+            </div>
+
+            <button class="button button--primary button--wide" type="submit" id="registerButton">
+                Зарегистрироваться
+            </button>
+        </form>
+
+        <p class="status" id="statusMessage" role="status" aria-live="polite"></p>
+
+        <p class="auth__footer">
+            Уже есть аккаунт?
+            <a class="auth__link" href="/login.html">Войти</a>
+        </p>
+    </section>
+</main>
+
+</body>
+</html>

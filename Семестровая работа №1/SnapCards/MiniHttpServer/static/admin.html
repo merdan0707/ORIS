@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Административная панель — SnapCards</title>
+
+    <link rel="icon" href="images/favicon.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@100..900&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/account.css">
+
+    <script src="js/admin.js" defer></script>
+</head>
+<body class="account-page">
+
+<header class="account-header">
+    <div class="account-header__inner">
+        <a class="logo" href="/cards.html" aria-label="SnapCards — каталог"></a>
+
+        <nav class="account-header__nav" aria-label="Основная навигация">
+            <a class="account-header__link" href="/cards.html">Каталог</a>
+            <a class="account-header__link" href="/profile.html">Мой профиль</a>
+            <a class="account-header__link" href="/admin.html" aria-current="page">Админ-панель</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page admin">
+    <h1 class="page__title">Административная панель</h1>
+
+    <p class="status" id="statusMessage" role="status" aria-live="polite">Загрузка...</p>
+
+    <!-- ========== Список карточек ========== -->
+    <section class="panel" aria-labelledby="cardsTitle">
+        <h2 class="panel__title" id="cardsTitle">Карточки</h2>
+
+        <div class="admin-toolbar">
+            <input class="field__control" type="text" id="searchInput"
+                   placeholder="Поиск карточки..." aria-label="Поиск карточки">
+
+            <button class="button button--primary" type="button" id="searchButton">Найти</button>
+            <button class="button button--secondary" type="button" id="resetButton">Сбросить</button>
+        </div>
+
+        <div class="admin-list" id="cardsList"></div>
+    </section>
+
+    <!-- ========== Форма карточки (создание и редактирование) ========== -->
+    <section class="panel" aria-labelledby="formTitle">
+        <h2 class="panel__title" id="formTitle">Создать карточку</h2>
+
+        <form class="admin-form" id="cardForm">
+            <input type="hidden" id="cardId">
+
+            <div class="field">
+                <label class="field__label" for="slug">Slug</label>
+                <input class="field__control" type="text" id="slug" required maxlength="80"
+                       pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                       title="Строчные латинские буквы и цифры, слова через дефис. Например: agent-coulson">
+                <span class="field__hint">Адрес карточки, например agent-coulson.</span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="name">Название</label>
+                <input class="field__control" type="text" id="name" required maxlength="80">
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="cost">Стоимость</label>
+                <input class="field__control" type="number" id="cost" required min="0">
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="power">Сила</label>
+                <input class="field__control" type="number" id="power" required>
+            </div>
+
+            <div class="field admin-form__wide">
+                <label class="field__label" for="abilityText">Описание способности</label>
+                <textarea class="field__control" id="abilityText"></textarea>
+            </div>
+
+            <div class="field admin-form__wide">
+                <label class="field__label" for="flavorText">Художественный текст</label>
+                <textarea class="field__control" id="flavorText" maxlength="300"></textarea>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="imagePath">Путь к изображению</label>
+                <input class="field__control" type="text" id="imagePath" maxlength="200">
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="status">Статус</label>
+                <select class="field__control" id="status" required>
+                    <option value="released">Выпущена</option>
+                    <option value="unreleased">Не выпущена</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="seriesId">Серия</label>
+                <select class="field__control" id="seriesId" required></select>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="artistId">Художник</label>
+                <select class="field__control" id="artistId"></select>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="inkerId">Контуровщик</label>
+                <select class="field__control" id="inkerId"></select>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="coloristId">Колорист</label>
+                <select class="field__control" id="coloristId"></select>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="abilityIds">Способности</label>
+                <select class="field__control" id="abilityIds" multiple></select>
+                <span class="field__hint">Чтобы выбрать несколько, удерживайте Ctrl (⌘ на Mac).</span>
+            </div>
+
+            <div class="field">
+                <label class="field__label" for="categoryIds">Категории</label>
+                <select class="field__control" id="categoryIds" multiple></select>
+                <span class="field__hint">Чтобы выбрать несколько, удерживайте Ctrl (⌘ на Mac).</span>
+            </div>
+
+            <div class="admin-form__actions">
+                <button class="button button--primary" type="submit" id="saveButton">Создать карточку</button>
+                <button class="button button--secondary" type="button" id="cancelButton">Отмена</button>
+            </div>
+        </form>
+    </section>
+</main>
+
+</body>
+</html>

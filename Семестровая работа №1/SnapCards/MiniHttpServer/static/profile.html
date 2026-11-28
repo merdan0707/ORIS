@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Мой профиль — SnapCards</title>
+
+    <link rel="icon" href="images/favicon.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@100..900&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/account.css">
+
+    <script src="js/profile.js" defer></script>
+</head>
+<body class="account-page">
+
+<header class="account-header">
+    <div class="account-header__inner">
+        <a class="logo" href="/cards.html" aria-label="SnapCards — каталог"></a>
+
+        <nav class="account-header__nav" aria-label="Основная навигация">
+            <a class="account-header__link" href="/cards.html">Каталог</a>
+            <a class="account-header__link" href="/profile.html" aria-current="page">Мой профиль</a>
+            <a class="account-header__link" href="/admin.html" id="adminLink" hidden>Админ-панель</a>
+        </nav>
+    </div>
+</header>
+
+<main class="page">
+    <h1 class="page__title">Мой профиль</h1>
+
+    <section class="panel profile-card" aria-labelledby="accountTitle">
+        <h2 class="panel__title" id="accountTitle">Информация об аккаунте</h2>
+
+        <dl class="details-list">
+            <div class="details-list__row">
+                <dt class="details-list__term">Имя пользователя</dt>
+                <dd class="details-list__value" id="userName">Загрузка...</dd>
+            </div>
+            <div class="details-list__row">
+                <dt class="details-list__term">Почта</dt>
+                <dd class="details-list__value" id="userEmail">Загрузка...</dd>
+            </div>
+            <div class="details-list__row">
+                <dt class="details-list__term">Роль</dt>
+                <dd class="details-list__value"><span class="pill" id="userRole">Загрузка...</span></dd>
+            </div>
+        </dl>
+
+        <div class="profile-card__actions">
+            <button class="button button--primary" id="logoutButton" type="button">Выйти из аккаунта</button>
+        </div>
+
+        <p class="status profile-card__message" id="message" role="status" aria-live="polite"></p>
+    </section>
+</main>
+
+</body>
+</html>
