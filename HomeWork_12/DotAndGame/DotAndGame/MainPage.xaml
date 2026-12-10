@@ -1,0 +1,119 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+
+<ContentPage
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:DotAndGame"
+    x:Class="DotAndGame.MainPage"
+    Title="DotAndGame">
+
+    <ContentPage.Resources>
+        <ResourceDictionary>
+            <local:HexColorConverter x:Key="HexColorConverter" />
+        </ResourceDictionary>
+    </ContentPage.Resources>
+    
+    <Grid Padding="16">
+        <!-- Экран подключения -->
+        <VerticalStackLayout
+            x:Name="LoginLayout"
+            Spacing="15"
+            VerticalOptions="Center"
+            HorizontalOptions="Center"
+            MaximumWidthRequest="400">
+
+            <Label
+                Text="DotAndGame"
+                FontSize="30"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <Entry
+                x:Name="UserNameEntry"
+                Placeholder="Введите ваше имя" />
+
+            <Button
+                Text="Подключиться"
+                Clicked="ConnectButton_Clicked" />
+
+        </VerticalStackLayout>
+
+        <!-- Игровой экран -->
+        <Grid
+            x:Name="GameLayout"
+            IsVisible="False"
+            RowDefinitions="Auto,*"
+            ColumnDefinitions="2*,*"
+            ColumnSpacing="12"
+            RowSpacing="12">
+
+            <Label
+                x:Name="GameTitleLabel"
+                Grid.Row="0"
+                Grid.ColumnSpan="2"
+                Text="Игровая комната"
+                FontSize="22"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" />
+
+            <!-- Игровое поле -->
+            <Border
+                Grid.Row="1"
+                Grid.Column="0"
+                Stroke="Gray"
+                StrokeThickness="1">
+
+                <GraphicsView
+                    x:Name="GameCanvas"
+                    StartInteraction="GameCanvas_StartInteraction" />
+
+            </Border>
+
+            <!-- Список игроков -->
+            <VerticalStackLayout
+                Grid.Row="1"
+                Grid.Column="1"
+                Spacing="10">
+
+                <Label
+                    Text="Игроки"
+                    FontSize="20"
+                    FontAttributes="Bold" />
+
+                <CollectionView
+                    x:Name="PlayersCollectionView"
+                    SelectionMode="None">
+
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid
+                                ColumnDefinitions="20,*"
+                                ColumnSpacing="8"
+                                Padding="6">
+
+                                <BoxView
+                                    Grid.Column="0"
+                                    Color="{Binding Color, Converter={StaticResource HexColorConverter}}"
+                                    WidthRequest="16"
+                                    HeightRequest="16"
+                                    CornerRadius="8"
+                                    VerticalOptions="Center" />
+
+                                <Label
+                                    Grid.Column="1"
+                                    Text="{Binding Name}"
+                                    FontSize="16"
+                                    VerticalOptions="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+
+                </CollectionView>
+
+            </VerticalStackLayout>
+
+        </Grid>
+
+    </Grid>
+
+</ContentPage>
