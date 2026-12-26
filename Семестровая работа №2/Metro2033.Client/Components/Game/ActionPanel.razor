@@ -1,0 +1,229 @@
+@using Metro2033.Game.Models.State
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+@inject GameCatalog Catalog
+
+<div class="panel col-scroll">
+    <div class="panel-head">
+        <span class="panel-title">Пульт команд</span>
+        <span class="spacer"></span>
+        <span class="badge @TurnBadge">@TurnText</span>
+    </div>
+
+    @if (State.IsFinished)
+    {
+        <div class="wait-box">
+            <div class="empty-mark">★</div>
+            <p>Партия завершена. Победитель — <span class="who">@WinnerName</span>.</p>
+            <button class="btn rad" style="margin-top:12px" @onclick="Client.RestartGameAsync">Реванш</button>
+        </div>
+    }
+    else if (State.IsPaused)
+    {
+        <div class="wait-box">
+            <div class="empty-mark">‖</div>
+            <p>Партия на паузе: не все игроки на связи.</p>
+            <p class="hint">Отключены: @DisconnectedNames</p>
+            <div class="wait-dots"><i></i><i></i><i></i></div>
+        </div>
+    }
+    else if (Capture is { } capture && capture.AttackerPlayerId == ViewerId)
+    {
+        var target = Catalog.Station(State, capture.TargetStationId);
+        var cost = target is null ? (0, 0, 0) : ActionRules.CaptureCost(State, target);
+        bool canPay = target is not null && Me is not null && ActionRules.CanPayCapture(State, Me, target);
+        <div class="action-section urgent">
+            <div class="action-title">Решение о захвате</div>
+            <p class="action-note">
+                Победа в бою за станцию <b>@target?.Name</b>.
+                @(capture.WasNeutral ? "Станция нейтральная." : "Станция принадлежала сопернику.")
+                Захват даёт очко победы; отказ оставляет её нейтральной.
+            </p>
+            <div class="cost-line">
+                <span class="@(Me!.Pigs < cost.Item1 ? "bad" : "")">Свиньи: @cost.Item1</span>
+                <span class="@(Me.Mushrooms < cost.Item2 ? "bad" : "")">Грибы: @cost.Item2</span>
+                <span class="@(Me.Ammo < cost.Item3 ? "bad" : "")">Патроны: @cost.Item3</span>
+            </div>
+            <div class="action-row" style="margin-top:11px">
+                <button class="btn success" disabled="@(!canPay)"
+                        @onclick="() => Client.ActionAsync(GameActionTypes.CaptureStation)">Захватить</button>
+                <button class="btn ghost"
+                        @onclick="() => Client.ActionAsync(GameActionTypes.DeclineStationCapture)">Отказаться</button>
+            </div>
+            @if (!canPay)
+            {
+                <p class="hint err" style="margin-top:8px">Ресурсов не хватает — можно только отказаться.</p>
+            }
+        </div>
+    }
+    else if (ThreatChoice is { } choice && choice.PlayerId == ViewerId)
+    {
+        <div class="action-section urgent">
+            <div class="action-title">@(choice.ChoiceKind == "svd" ? "СВД: просмотр угрозы" : "Артём: две карты угрозы")</div>
+            <p class="action-note">
+                @(choice.ChoiceKind == "svd"
+                    ? "Оставьте карту сверху колоды или отправьте её под низ — бой пойдёт по верхней карте."
+                    : "Выберите, с какой угрозой сражаться. Вторая уйдёт под низ колоды.")
+            </p>
+            <div class="action-list">
+                @foreach (string cardId in choice.CandidateCardIds)
+                {
+                    var threat = Catalog.Threat(cardId, State.CurrentStage);
+                    <button class="card-tile" @onclick="() => ResolveThreat(cardId)">
+                        <div class="cn">
+                            <span class="res-dot" style="background:@GameCatalog.ThreatTypeColor(threat?.Type ?? ThreatType.Physical)">!</span>
+                            @(threat?.Name ?? cardId)
+                        </div>
+                        <div class="cd">
+                            Сила @(threat?.Strength.ToString() ?? "?") · @(threat is null ? "" : GameCatalog.ThreatTypeName(threat.Type))
+                        </div>
+                    </button>
+                }
+            </div>
+            <div class="action-row" style="margin-top:10px">
+                @if (choice.ChoiceKind == "svd")
+                {
+                    <button class="btn ghost" @onclick='() => ResolveThreat("bottom")'>Под низ колоды</button>
+                }
+                else
+                {
+                    <button class="btn ghost" @onclick='() => ResolveThreat("skip")'>Отказаться от просмотра</button>
+                }
+            </div>
+        </div>
+    }
+    else if (State.PendingBattle is not null)
+    {
+        <div class="wait-box">
+            <div class="empty-mark">⚔</div>
+            <p>Идёт бой. Решение принимается в окне боя.</p>
+        </div>
+    }
+    else if (Draft is { } draft && draft.PlayerId == ViewerId)
+    {
+        <div class="action-section urgent">
+            <div class="action-title">Второй этап: выбор снаряжения</div>
+            <p class="action-note">
+                Кто-то набрал 6 очков победы. Колоды второго этапа вступают в игру;
+                каждый игрок берёт одну из двух карт. Лимит снаряжения вырос до 3 (у Мельника — 4).
+            </p>
+            <div class="action-list">
+                @foreach (string cardId in draft.CardIds)
+                {
+                    var card = Catalog.Equipment(cardId);
+                    <button class="card-tile" @onclick="() => Client.ActionTextAsync(GameActionTypes.ChooseStageEquipment, cardId)">
+                        <div class="cn">@(card?.Name ?? cardId)</div>
+                        <div class="cd">@card?.PropertyDescription</div>
+                        <div class="cs">
+                            @if (card is not null && card.Strength != 0) { <span class="stat-chip">сила @(card.Strength > 0 ? "+" : "")@card.Strength</span> }
+                            @if (card is not null && card.Speed != 0) { <span class="stat-chip">скорость @(card.Speed > 0 ? "+" : "")@card.Speed</span> }
+                            @if (card?.OneShot == true) { <span class="stat-chip">одноразовая</span> }
+                        </div>
+                    </button>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <ActionsEvents State="State" ViewerId="ViewerId" Context="Context" OnChanged="Notify" />
+
+        @if (!ActionRules.HasEventDecision(State, ViewerId))
+        {
+            @if (State.CurrentPlayerId == ViewerId)
+            {
+                @if (State.CurrentPhase == GamePhase.Mobilization || State.CurrentPhase == GamePhase.ArmyActions)
+                {
+                    <ActionsArmy State="State" ViewerId="ViewerId" Context="Context" OnChanged="Notify" />
+                }
+                else if (State.CurrentPhase == GamePhase.HeroActions)
+                {
+                    <ActionsHero State="State" ViewerId="ViewerId" Context="Context" OnChanged="Notify" />
+                }
+                else
+                {
+                    <div class="wait-box"><p>Фаза событий разрешается автоматически.</p></div>
+                }
+            }
+            else
+            {
+                <div class="wait-box">
+                    <div class="empty-mark">◷</div>
+                    <p>Ход игрока <span class="who">@CurrentName</span></p>
+                    <p class="hint">@GameCatalog.PhaseName(State.CurrentPhase)</p>
+                    <div class="wait-dots"><i></i><i></i><i></i></div>
+                </div>
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+    [Parameter] public ActionContext Context { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private PlayerGameState? Me => Catalog.Player(State, ViewerId);
+    private PendingStationCaptureState? Capture => State.PendingStationCapture;
+    private PendingThreatChoiceState? ThreatChoice => State.PendingThreatChoice;
+    private EquipmentDraft? Draft => State.PendingEquipmentDrafts.FirstOrDefault();
+
+    private string CurrentName => Catalog.Player(State, State.CurrentPlayerId)?.Nickname ?? "—";
+    private string WinnerName => Catalog.Player(State, State.WinnerPlayerId)?.Nickname ?? "—";
+    private string DisconnectedNames => string.Join(", ",
+        State.Players.Where(p => !p.IsConnected).Select(p => p.Nickname));
+
+    private bool MyDecision =>
+        (Capture?.AttackerPlayerId == ViewerId) ||
+        (ThreatChoice?.PlayerId == ViewerId) ||
+        (Draft?.PlayerId == ViewerId) ||
+        ActionRules.HasEventDecision(State, ViewerId);
+
+    private string TurnText => State.IsFinished ? "партия завершена"
+        : MyDecision ? "ваше решение"
+        : State.CurrentPlayerId == ViewerId ? "ваш ход" : "ожидание";
+
+    private string TurnBadge => State.IsFinished ? "rad" : MyDecision ? "err"
+        : State.CurrentPlayerId == ViewerId ? "ok" : "";
+
+    protected override void OnParametersSet()
+    {
+        // Смена фазы или обязательного решения сбрасывает незавершённый выбор цели.
+        if (Context.Mode != BoardMode.None && !ModeStillValid()) Context.Reset();
+    }
+
+    private bool ModeStillValid() => Context.Mode switch
+    {
+        BoardMode.Move => State.CurrentPhase == GamePhase.HeroActions && State.CurrentPlayerId == ViewerId && Me?.Hero.HasMoved == false,
+        BoardMode.AttackArmy or BoardMode.AttackHero => State.CurrentPlayerId == ViewerId &&
+            State.CurrentPhase is GamePhase.ArmyActions or GamePhase.HeroActions,
+        BoardMode.Defend => State.IsRoundThreatPending && State.PendingThreatCardId is null,
+        BoardMode.Colonize => State.PendingColonizationPlayerIds.FirstOrDefault() == ViewerId,
+        BoardMode.Teleport => State.CurrentPhase == GamePhase.HeroActions && State.CurrentPlayerId == ViewerId,
+        BoardMode.EnemyStation => State.PendingThreatRewards.FirstOrDefault()?.PlayerId == ViewerId,
+        _ => true
+    };
+
+    /// <summary>Клик по станции на поле. Перемещение выполняется сразу, остальные цели — с подтверждением.</summary>
+    public async Task HandleStationClick(int stationId)
+    {
+        Context.Selected = stationId;
+        if (Context.Mode == BoardMode.Move && Me is { } me &&
+            State.CurrentPhase == GamePhase.HeroActions && State.CurrentPlayerId == ViewerId && !me.Hero.HasMoved)
+        {
+            var routes = Catalog.Map.GetHeroDestinations(State, ViewerId, Catalog.EffectiveSpeed(me));
+            if (routes.TryGetValue(stationId, out List<int>? path))
+            {
+                await Client.ActionJsonAsync(GameActionTypes.MoveHero, path.ToArray());
+                Context.Reset();
+            }
+        }
+        await Notify();
+    }
+
+    private Task ResolveThreat(string value) =>
+        Client.ActionTextAsync(GameActionTypes.ResolveThreatChoice, value);
+
+    private Task Notify() => OnChanged.InvokeAsync();
+}

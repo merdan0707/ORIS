@@ -1,0 +1,103 @@
+@namespace Metro2033.Client.Components
+@inject GameCatalog Catalog
+@inject IJSRuntime JS
+
+<div class="panel log-panel">
+    <div class="panel-head">
+        <span class="panel-title">Журнал партии</span>
+        <span class="spacer"></span>
+        <span class="badge">@_entries.Count записей</span>
+    </div>
+    <div class="log-body" @ref="_body">
+        @foreach (var entry in _entries)
+        {
+            <div class="log-line @entry.Kind">
+                <span class="tm">@entry.Time</span>
+                <span>@entry.Text</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public StatePulse? Pulse { get; set; }
+    [Parameter] public int ViewerId { get; set; }
+
+    private readonly List<(string Time, string Kind, string Text)> _entries = new();
+    private ElementReference _body;
+    private int _lastVersion = -1;
+    private string? _lastEvent, _lastCombat;
+    private bool _scroll;
+
+    protected override void OnParametersSet()
+    {
+        int version = Pulse?.Version ?? 0;
+        if (version == _lastVersion) return;
+        _lastVersion = version;
+
+        if (version == 0)
+        {
+            Add("big", $"Партия №{State.GameId} загружена. Раунд {State.RoundNumber}.");
+            return;
+        }
+
+        var pulse = Pulse!;
+        if (pulse.RoundChanged) Add("big", $"Раунд {State.RoundNumber}, деление {State.RoundTrackIndex}.");
+        if (pulse.PhaseChanged) Add("", $"Фаза: {GameCatalog.PhaseName(State.CurrentPhase)}.");
+
+        if (State.LastEventMessage is { Length: > 0 } evt && evt != _lastEvent)
+        {
+            _lastEvent = evt;
+            Add("big", evt);
+        }
+
+        foreach (var capture in pulse.Captures)
+        {
+            string name = Catalog.StationName(State, capture.StationId);
+            if (capture.OwnerPlayerId is int owner)
+            {
+                string who = Catalog.Player(State, owner)?.Nickname ?? "—";
+                Add(owner == ViewerId ? "ok" : "warn", $"Станция «{name}» перешла игроку {who}.");
+            }
+            else Add("err", $"Станция «{name}» стала нейтральной.");
+        }
+
+        foreach (var move in pulse.Moves)
+            Add("", $"{Catalog.Player(State, move.PlayerId)?.Hero.HeroName} → {Catalog.StationName(State, move.ToStationId)}.");
+
+        foreach (int id in pulse.ArmyChanged)
+            Add("", $"Армия игрока {Catalog.Player(State, id)?.Nickname}: {Catalog.Player(State, id)?.ArmyStrength}.");
+
+        if (pulse.ThreatOpened)
+            Add("warn", $"Открыта угроза «{Catalog.Threat(State.PendingThreatCardId, State.CurrentStage)?.Name}».");
+        if (pulse.BattleStarted)
+            Add("warn", $"Начался бой за станцию {Catalog.StationName(State, State.PendingBattle?.TargetStationId ?? 0)}.");
+        if (pulse.BattleRevealed) Add("warn", "Боевые карты вскрыты.");
+
+        if (State.LastCombatMessage is { Length: > 0 } combat && combat != _lastCombat)
+        {
+            _lastCombat = combat;
+            Add("warn", combat);
+        }
+
+        if (pulse.Paused) Add("err", "Партия приостановлена: игрок отключился.");
+        if (pulse.Finished)
+            Add("big", $"Победа: {Catalog.Player(State, State.WinnerPlayerId)?.Nickname}!");
+
+        while (_entries.Count > 200) _entries.RemoveAt(0);
+        _scroll = true;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_scroll) return;
+        _scroll = false;
+        try { await JS.InvokeVoidAsync("metroUi.scrollToEnd", _body); }
+        catch (JSException) { }
+        catch (InvalidOperationException) { }
+    }
+
+    private void Add(string kind, string text) =>
+        _entries.Add((DateTime.Now.ToString("HH:mm:ss"), kind, text));
+}

@@ -1,0 +1,1602 @@
+{
+  "ring_order": [
+    "hansa_belorusskaya",
+    "hansa_mendeleevskaya",
+    "hansa_dostoevskaya",
+    "hansa_prospekt_mira",
+    "hansa_krasnye_vorota",
+    "hansa_kurskaya",
+    "hansa_taganskaya",
+    "hansa_pavelecka",
+    "hansa_serpukhovskaya",
+    "hansa_oktyabrskaya",
+    "hansa_park_kultury",
+    "hansa_kievskaya",
+    "hansa_barrikadnaya"
+  ],
+  "stations": [
+    {
+      "id": "shabolovskaya",
+      "name": "Шаболовская",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "hansa_oktyabrskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "oktyabrskaya",
+      "name": "Октябрьская",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_oktyabrskaya"
+      ],
+      "links": [
+        "tretyakovskaya_orange"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "hansa_oktyabrskaya",
+      "name": "Ганза (Октябрьская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "oktyabrskaya"
+      ],
+      "links": [
+        "shabolovskaya"
+      ],
+      "ring_links": [
+        "hansa_park_kultury",
+        "hansa_serpukhovskaya"
+      ],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "tretyakovskaya_orange",
+      "name": "Третьяковская (оранжевая)",
+      "line_color": "orange",
+      "kind": "home",
+      "home_of": "bandits",
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "novokuznetskaya",
+        "tretyakovskaya_yellow"
+      ],
+      "links": [
+        "kitay_gorod_orange",
+        "oktyabrskaya",
+        "teatralnaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "kitay_gorod_orange",
+      "name": "Китай-город (оранжевая)",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "kitay_gorod_pink"
+      ],
+      "links": [
+        "tretyakovskaya_orange",
+        "turgenevskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "turgenevskaya",
+      "name": "Тургеневская",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "chistye_prudy",
+        "sretensky_bulvar"
+      ],
+      "links": [
+        "kitay_gorod_orange"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "sukharevskaya",
+      "name": "Сухаревская",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "chistye_prudy",
+        "hansa_prospekt_mira"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "hansa_prospekt_mira",
+      "name": "Ганза (Проспект Мира)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "prospekt_mira"
+      ],
+      "links": [
+        "sukharevskaya"
+      ],
+      "ring_links": [
+        "hansa_dostoevskaya",
+        "hansa_krasnye_vorota"
+      ],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "prospekt_mira",
+      "name": "Проспект Мира",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_prospekt_mira"
+      ],
+      "links": [
+        "rizhskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "rizhskaya",
+      "name": "Рижская",
+      "line_color": "orange",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "prospekt_mira"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "sportivnaya",
+      "name": "Спортивная",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "frunzenskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "frunzenskaya",
+      "name": "Фрунзенская",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "hansa_park_kultury",
+        "sportivnaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "hansa_park_kultury",
+      "name": "Ганза (Парк культуры)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "park_kultury"
+      ],
+      "links": [
+        "frunzenskaya"
+      ],
+      "ring_links": [
+        "hansa_kievskaya",
+        "hansa_oktyabrskaya"
+      ],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "park_kultury",
+      "name": "Парк культуры",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_park_kultury"
+      ],
+      "links": [
+        "kropotkinskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "kropotkinskaya",
+      "name": "Кропоткинская",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "borovitskaya",
+        "park_kultury"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "biblioteka_lenina",
+      "name": "Библиотека им. Ленина",
+      "line_color": "red",
+      "kind": "polis",
+      "home_of": null,
+      "resource": "any",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "aleksandrovsky_sad",
+        "arbatskaya_purple",
+        "borovitskaya"
+      ],
+      "links": [
+        "okhotny_ryad",
+        "ploshchad_revolyutsii"
+      ],
+      "ring_links": [],
+      "zones": [
+        "purple"
+      ]
+    },
+    {
+      "id": "okhotny_ryad",
+      "name": "Охотный ряд",
+      "line_color": "red",
+      "kind": "home",
+      "home_of": "redline",
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "teatralnaya"
+      ],
+      "links": [
+        "biblioteka_lenina",
+        "lubyanka",
+        "tverskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "lubyanka",
+      "name": "Лубянка",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "kuznetsky_most"
+      ],
+      "links": [
+        "okhotny_ryad",
+        "sretensky_bulvar",
+        "tverskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "chistye_prudy",
+      "name": "Чистые пруды",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "sretensky_bulvar",
+        "turgenevskaya"
+      ],
+      "links": [
+        "krasnye_vorota",
+        "sukharevskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "krasnye_vorota",
+      "name": "Красные ворота",
+      "line_color": "red",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "chistye_prudy",
+        "hansa_krasnye_vorota"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "hansa_krasnye_vorota",
+      "name": "Ганза (Красные ворота)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "abandoned_red_1"
+      ],
+      "links": [
+        "krasnye_vorota"
+      ],
+      "ring_links": [
+        "hansa_kurskaya",
+        "hansa_prospekt_mira"
+      ],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "abandoned_red_1",
+      "name": "Заброшенная (красная, 1)",
+      "line_color": "red",
+      "kind": "abandoned",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_krasnye_vorota"
+      ],
+      "links": [
+        "abandoned_red_2"
+      ],
+      "ring_links": [],
+      "zones": []
+    },
+    {
+      "id": "abandoned_red_2",
+      "name": "Заброшенная (красная, 2)",
+      "line_color": "red",
+      "kind": "abandoned",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "abandoned_red_1"
+      ],
+      "ring_links": [],
+      "zones": []
+    },
+    {
+      "id": "kievskaya_purple",
+      "name": "Киевская (фиолетовая)",
+      "line_color": "purple",
+      "kind": "home",
+      "home_of": "arbat",
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "hansa_kievskaya",
+        "kievskaya_blue"
+      ],
+      "links": [],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "hansa_kievskaya",
+      "name": "Ганза (Киевская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "kievskaya_blue",
+        "kievskaya_purple"
+      ],
+      "links": [
+        "smolenskaya_purple"
+      ],
+      "ring_links": [
+        "hansa_barrikadnaya",
+        "hansa_park_kultury"
+      ],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "smolenskaya_purple",
+      "name": "Смоленская (фиолетовая)",
+      "line_color": "purple",
+      "kind": "home",
+      "home_of": "arbat",
+      "resource": "pig",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "arbatskaya_purple",
+        "hansa_kievskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "arbatskaya_purple",
+      "name": "Арбатская (Полис, фиолетовая)",
+      "line_color": "purple",
+      "kind": "polis",
+      "home_of": null,
+      "resource": "any",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "aleksandrovsky_sad",
+        "biblioteka_lenina",
+        "borovitskaya"
+      ],
+      "links": [
+        "smolenskaya_purple"
+      ],
+      "ring_links": [],
+      "zones": [
+        "purple"
+      ]
+    },
+    {
+      "id": "ploshchad_revolyutsii",
+      "name": "Площадь Революции",
+      "line_color": "purple",
+      "kind": "home",
+      "home_of": "redline",
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "teatralnaya"
+      ],
+      "links": [
+        "biblioteka_lenina",
+        "hansa_kurskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "hansa_kurskaya",
+      "name": "Ганза (Курская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "chkalovskaya",
+        "kurskaya"
+      ],
+      "links": [
+        "ploshchad_revolyutsii"
+      ],
+      "ring_links": [
+        "hansa_krasnye_vorota",
+        "hansa_taganskaya"
+      ],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "kurskaya",
+      "name": "Курская",
+      "line_color": "purple",
+      "kind": "home",
+      "home_of": "bauman",
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "chkalovskaya",
+        "hansa_kurskaya"
+      ],
+      "links": [
+        "baumanskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "baumanskaya",
+      "name": "Бауманская",
+      "line_color": "purple",
+      "kind": "home",
+      "home_of": "bauman",
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "elektrozavodskaya",
+        "kurskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "elektrozavodskaya",
+      "name": "Электрозаводская",
+      "line_color": "purple",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "baumanskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "abandoned_blue",
+      "name": "Заброшенная (голубая)",
+      "line_color": "blue",
+      "kind": "abandoned",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "kievskaya_blue"
+      ],
+      "ring_links": [],
+      "zones": []
+    },
+    {
+      "id": "kievskaya_blue",
+      "name": "Киевская (голубая)",
+      "line_color": "blue",
+      "kind": "home",
+      "home_of": "arbat",
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_kievskaya",
+        "kievskaya_purple"
+      ],
+      "links": [
+        "abandoned_blue",
+        "smolenskaya_blue"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "smolenskaya_blue",
+      "name": "Смоленская (голубая)",
+      "line_color": "blue",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "arbatskaya_blue",
+        "kievskaya_blue"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "arbatskaya_blue",
+      "name": "Арбатская (голубая)",
+      "line_color": "blue",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "aleksandrovsky_sad",
+        "smolenskaya_blue"
+      ],
+      "ring_links": [],
+      "zones": [
+        "blue"
+      ]
+    },
+    {
+      "id": "aleksandrovsky_sad",
+      "name": "Александровский сад",
+      "line_color": "blue",
+      "kind": "polis",
+      "home_of": null,
+      "resource": "any",
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "arbatskaya_purple",
+        "biblioteka_lenina",
+        "borovitskaya"
+      ],
+      "links": [
+        "arbatskaya_blue"
+      ],
+      "ring_links": [],
+      "zones": [
+        "purple"
+      ]
+    },
+    {
+      "id": "begovaya",
+      "name": "Беговая",
+      "line_color": "pink",
+      "kind": "home",
+      "home_of": "c1905",
+      "resource": "pig",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "ulitsa_1905"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "ulitsa_1905",
+      "name": "Улица 1905 года",
+      "line_color": "pink",
+      "kind": "home",
+      "home_of": "c1905",
+      "resource": "mushroom",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "begovaya",
+        "hansa_barrikadnaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "hansa_barrikadnaya",
+      "name": "Ганза (Баррикадная)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "barrikadnaya"
+      ],
+      "links": [
+        "ulitsa_1905"
+      ],
+      "ring_links": [
+        "hansa_belorusskaya",
+        "hansa_kievskaya"
+      ],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "barrikadnaya",
+      "name": "Баррикадная",
+      "line_color": "pink",
+      "kind": "home",
+      "home_of": "c1905",
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_barrikadnaya"
+      ],
+      "links": [
+        "pushkinskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "pushkinskaya",
+      "name": "Пушкинская",
+      "line_color": "pink",
+      "kind": "home",
+      "home_of": "reich",
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "chekhovskaya",
+        "tverskaya"
+      ],
+      "links": [
+        "barrikadnaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "kuznetsky_most",
+      "name": "Кузнецкий мост",
+      "line_color": "pink",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "lubyanka"
+      ],
+      "links": [
+        "kitay_gorod_pink"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "kitay_gorod_pink",
+      "name": "Китай-город (розовая)",
+      "line_color": "pink",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "kitay_gorod_orange"
+      ],
+      "links": [
+        "kuznetsky_most",
+        "taganskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "taganskaya",
+      "name": "Таганская",
+      "line_color": "pink",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_taganskaya",
+        "marksistskaya"
+      ],
+      "links": [
+        "abandoned_pink",
+        "kitay_gorod_pink"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "abandoned_pink",
+      "name": "Заброшенная (розовая)",
+      "line_color": "pink",
+      "kind": "abandoned",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "abandoned_lime"
+      ],
+      "links": [
+        "abandoned_yellow",
+        "taganskaya"
+      ],
+      "ring_links": [],
+      "zones": []
+    },
+    {
+      "id": "aeroport",
+      "name": "Аэропорт",
+      "line_color": "green",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "dinamo"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "dinamo",
+      "name": "Динамо",
+      "line_color": "green",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "aeroport",
+        "belorusskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "belorusskaya",
+      "name": "Белорусская",
+      "line_color": "green",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_belorusskaya"
+      ],
+      "links": [
+        "dinamo"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "hansa_belorusskaya",
+      "name": "Ганза (Белорусская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "belorusskaya"
+      ],
+      "links": [
+        "mayakovskaya"
+      ],
+      "ring_links": [
+        "hansa_barrikadnaya",
+        "hansa_mendeleevskaya"
+      ],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "mayakovskaya",
+      "name": "Маяковская",
+      "line_color": "green",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "chekhovskaya",
+        "hansa_belorusskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "tverskaya",
+      "name": "Тверская",
+      "line_color": "green",
+      "kind": "home",
+      "home_of": "reich",
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "chekhovskaya",
+        "pushkinskaya"
+      ],
+      "links": [
+        "lubyanka",
+        "okhotny_ryad"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "teatralnaya",
+      "name": "Театральная",
+      "line_color": "green",
+      "kind": "home",
+      "home_of": "redline",
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "okhotny_ryad",
+        "ploshchad_revolyutsii"
+      ],
+      "links": [
+        "tretyakovskaya_orange"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "novokuznetskaya",
+      "name": "Новокузнецкая",
+      "line_color": "green",
+      "kind": "home",
+      "home_of": "bandits",
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "tretyakovskaya_orange",
+        "tretyakovskaya_yellow"
+      ],
+      "links": [
+        "hansa_pavelecka"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "hansa_pavelecka",
+      "name": "Ганза (Павелецкая)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "pavelecka"
+      ],
+      "links": [
+        "novokuznetskaya"
+      ],
+      "ring_links": [
+        "hansa_serpukhovskaya",
+        "hansa_taganskaya"
+      ],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "pavelecka",
+      "name": "Павелецкая",
+      "line_color": "green",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_pavelecka"
+      ],
+      "links": [
+        "avtozavodskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "avtozavodskaya",
+      "name": "Автозаводская",
+      "line_color": "green",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "pavelecka"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "savelovskaya",
+      "name": "Савёловская",
+      "line_color": "gray",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": true,
+      "transfers": [],
+      "links": [
+        "mendeleevskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "mendeleevskaya",
+      "name": "Менделеевская",
+      "line_color": "gray",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_mendeleevskaya"
+      ],
+      "links": [
+        "savelovskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "hansa_mendeleevskaya",
+      "name": "Ганза (Менделеевская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "mendeleevskaya"
+      ],
+      "links": [
+        "tsvetnoy_bulvar"
+      ],
+      "ring_links": [
+        "hansa_belorusskaya",
+        "hansa_dostoevskaya"
+      ],
+      "zones": [
+        "orange"
+      ]
+    },
+    {
+      "id": "tsvetnoy_bulvar",
+      "name": "Цветной бульвар",
+      "line_color": "gray",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "trubnaya"
+      ],
+      "links": [
+        "chekhovskaya",
+        "hansa_mendeleevskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "chekhovskaya",
+      "name": "Чеховская",
+      "line_color": "gray",
+      "kind": "home",
+      "home_of": "reich",
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "pushkinskaya",
+        "tverskaya"
+      ],
+      "links": [
+        "mayakovskaya",
+        "tsvetnoy_bulvar"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "borovitskaya",
+      "name": "Боровицкая",
+      "line_color": "gray",
+      "kind": "polis",
+      "home_of": null,
+      "resource": "any",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "aleksandrovsky_sad",
+        "arbatskaya_purple",
+        "biblioteka_lenina"
+      ],
+      "links": [
+        "kropotkinskaya",
+        "polyanka"
+      ],
+      "ring_links": [],
+      "zones": [
+        "purple"
+      ]
+    },
+    {
+      "id": "polyanka",
+      "name": "Полянка",
+      "line_color": "gray",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": true,
+      "is_terminal": false,
+      "transfers": [],
+      "links": [
+        "borovitskaya",
+        "hansa_serpukhovskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "hansa_serpukhovskaya",
+      "name": "Ганза (Серпуховская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "serpukhovskaya"
+      ],
+      "links": [
+        "polyanka"
+      ],
+      "ring_links": [
+        "hansa_oktyabrskaya",
+        "hansa_pavelecka"
+      ],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "serpukhovskaya",
+      "name": "Серпуховская",
+      "line_color": "gray",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "hansa_serpukhovskaya"
+      ],
+      "links": [],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "dostoevskaya",
+      "name": "Достоевская",
+      "line_color": "lime",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "hansa_dostoevskaya"
+      ],
+      "links": [],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "hansa_dostoevskaya",
+      "name": "Ганза (Достоевская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "dostoevskaya"
+      ],
+      "links": [
+        "trubnaya"
+      ],
+      "ring_links": [
+        "hansa_mendeleevskaya",
+        "hansa_prospekt_mira"
+      ],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "trubnaya",
+      "name": "Трубная",
+      "line_color": "lime",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "tsvetnoy_bulvar"
+      ],
+      "links": [
+        "hansa_dostoevskaya",
+        "sretensky_bulvar"
+      ],
+      "ring_links": [],
+      "zones": [
+        "green"
+      ]
+    },
+    {
+      "id": "sretensky_bulvar",
+      "name": "Сретенский бульвар",
+      "line_color": "lime",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "chistye_prudy",
+        "turgenevskaya"
+      ],
+      "links": [
+        "lubyanka",
+        "trubnaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "red"
+      ]
+    },
+    {
+      "id": "chkalovskaya",
+      "name": "Чкаловская",
+      "line_color": "lime",
+      "kind": "home",
+      "home_of": "bauman",
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_kurskaya",
+        "kurskaya"
+      ],
+      "links": [
+        "rimskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "rimskaya",
+      "name": "Римская",
+      "line_color": "lime",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "pig",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "abandoned_yellow"
+      ],
+      "links": [
+        "chkalovskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "abandoned_lime",
+      "name": "Заброшенная (салатовая)",
+      "line_color": "lime",
+      "kind": "abandoned",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "abandoned_pink"
+      ],
+      "links": [],
+      "ring_links": [],
+      "zones": []
+    },
+    {
+      "id": "abandoned_yellow",
+      "name": "Заброшенная (жёлтая)",
+      "line_color": "yellow",
+      "kind": "abandoned",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": true,
+      "transfers": [
+        "rimskaya"
+      ],
+      "links": [
+        "abandoned_pink",
+        "marksistskaya"
+      ],
+      "ring_links": [],
+      "zones": []
+    },
+    {
+      "id": "marksistskaya",
+      "name": "Марксистская",
+      "line_color": "yellow",
+      "kind": "normal",
+      "home_of": null,
+      "resource": "mushroom",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "hansa_taganskaya",
+        "taganskaya"
+      ],
+      "links": [
+        "abandoned_yellow",
+        "tretyakovskaya_yellow"
+      ],
+      "ring_links": [],
+      "zones": [
+        "burgundy"
+      ]
+    },
+    {
+      "id": "tretyakovskaya_yellow",
+      "name": "Третьяковская (жёлтая)",
+      "line_color": "yellow",
+      "kind": "home",
+      "home_of": "bandits",
+      "resource": "ammo",
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "novokuznetskaya",
+        "tretyakovskaya_orange"
+      ],
+      "links": [
+        "marksistskaya"
+      ],
+      "ring_links": [],
+      "zones": [
+        "yellow"
+      ]
+    },
+    {
+      "id": "hansa_taganskaya",
+      "name": "Ганза (Таганская)",
+      "line_color": "ring",
+      "kind": "hansa",
+      "home_of": null,
+      "resource": null,
+      "is_simple": false,
+      "is_terminal": false,
+      "transfers": [
+        "marksistskaya",
+        "taganskaya"
+      ],
+      "links": [],
+      "ring_links": [
+        "hansa_kurskaya",
+        "hansa_pavelecka"
+      ],
+      "zones": [
+        "burgundy"
+      ]
+    }
+  ],
+  "zones": [
+    "yellow",
+    "burgundy",
+    "red",
+    "green",
+    "orange",
+    "blue",
+    "purple"
+  ]
+}

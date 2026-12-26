@@ -1,0 +1,432 @@
+@namespace Metro2033.Client.Components
+@inject GameCatalog Catalog
+@implements IDisposable
+
+<div class="panel board-panel">
+    <div class="board-toolbar">
+        <span class="panel-title">Схема метро</span>
+        <div class="zoom-group">
+            <button class="zoom-btn" @onclick="() => Zoom(-0.25)" title="Отдалить">−</button>
+            <button class="zoom-btn" @onclick="Fit" title="Показать целиком">◎</button>
+            <button class="zoom-btn" @onclick="Reset" title="К центру в читаемом масштабе">⌂</button>
+            <button class="zoom-btn" @onclick="() => Zoom(0.25)" title="Приблизить">+</button>
+        </div>
+        <span class="zoom-read">@(_zoom.ToString("0.0"))×</span>
+        <span class="badge @ModeBadgeClass">@ModeText</span>
+        <div class="legend">
+            <span class="lg"><i style="background:#A9742F"></i>Ганза</span>
+            <span class="lg"><i style="background:#A97BFF"></i>Полис</span>
+            <span class="lg"><i style="background:#3A4650"></i>Заброшенная</span>
+            <span class="lg"><i style="background:#57E39B"></i>Ход героя</span>
+            <span class="lg"><i style="background:#E24B36"></i>Цель атаки</span>
+        </div>
+    </div>
+
+    <div class="board-stage @(Dragging ? "dragging" : "")"
+         @onpointerdown="PointerDown" @onpointerdown:preventDefault="true"
+         @onpointermove="PointerMove" @onpointerup="PointerUp" @onpointerleave="PointerUp"
+         @onwheel="Wheel" @onwheel:preventDefault="true">
+
+        @if (State is null)
+        {
+            <div class="empty-state"><div class="empty-mark">◍</div><p>Схема появится после запуска партии.</p></div>
+        }
+        else
+        {
+            <svg class="board-svg" viewBox="0 0 @BoardLayout.CanvasWidth @BoardLayout.CanvasHeight"
+                 preserveAspectRatio="xMidYMid meet">
+                <defs>
+                    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+                        <feGaussianBlur stdDeviation="5" result="blur" />
+                        <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                    </filter>
+                    <radialGradient id="polisFill">
+                        <stop offset="0%" stop-color="#E4D2FF" /><stop offset="100%" stop-color="#8B5CF0" />
+                    </radialGradient>
+                    <radialGradient id="hansaFill">
+                        <stop offset="0%" stop-color="#E0B072" /><stop offset="100%" stop-color="#8A5A22" />
+                    </radialGradient>
+                </defs>
+
+                <g transform="@Transform">
+                    <circle cx="@BoardLayout.F(Layout.Center.X)" cy="@BoardLayout.F(Layout.Center.Y)"
+                            r="@BoardLayout.F(Layout.RingRadius * 0.55)" fill="none" stroke="rgba(255,255,255,.04)" stroke-width="2" />
+                    <circle cx="@BoardLayout.F(Layout.Center.X)" cy="@BoardLayout.F(Layout.Center.Y)"
+                            r="@BoardLayout.F(Layout.RingRadius * 1.5)" fill="none" stroke="rgba(255,255,255,.03)" stroke-width="2" />
+                    <circle cx="@BoardLayout.F(Layout.Center.X)" cy="@BoardLayout.F(Layout.Center.Y)"
+                            r="@BoardLayout.F(Layout.RingRadius * 2.1)" fill="none" stroke="rgba(255,255,255,.022)" stroke-width="2" />
+
+                    @foreach (var edge in State.Connections)
+                    {
+                        var from = Catalog.Station(State, edge.FromStationId);
+                        var to = Catalog.Station(State, edge.ToStationId);
+                        if (from is null || to is null) continue;
+                        bool dead = !from.IsInPlay || !to.IsInPlay;
+                        bool ring = Layout.IsRingEdge(edge.FromStationId, edge.ToStationId);
+                        bool onRoute = _routeEdges.Contains(EdgeKey(edge.FromStationId, edge.ToStationId));
+                        string stroke = edge.Type == StationConnectionType.Transition
+                            ? "#9FB0BD"
+                            : ring ? "#A9742F" : GameCatalog.LineColor(from.LineColor);
+                        string cls = $"edge {(edge.Type == StationConnectionType.Transition ? "transfer" : "tunnel")} {(dead ? "dead" : "")} {(onRoute ? "route" : "")}";
+                        string path = ring
+                            ? Layout.RingArcPath(edge.FromStationId, edge.ToStationId)
+                            : $"M {BoardLayout.F(Layout.Point(edge.FromStationId).X)} {BoardLayout.F(Layout.Point(edge.FromStationId).Y)} L {BoardLayout.F(Layout.Point(edge.ToStationId).X)} {BoardLayout.F(Layout.Point(edge.ToStationId).Y)}";
+                        <path class="@cls" d="@path" stroke="@stroke" />
+                    }
+
+                    @foreach (var station in State.Stations)
+                    {
+                        BoardPoint p = Layout.Point(station.StationId);
+                        double radius = NodeRadius(station);
+                        bool highlighted = _highlight.Contains(station.StationId);
+                        bool selected = SelectedStationId == station.StationId;
+                        bool inspected = _hoverId == station.StationId;
+                        string ownerColor = OwnerColor(station);
+                        var label = Layout.LabelPlacement(station.StationId);
+                        string classes = $"node {(station.IsInPlay ? "" : "out")} {(station.OwnerPlayerId == ViewerId ? "mine" : "")} {(selected ? "selected" : "")} {(inspected ? "inspected" : "")} {(_pulsing.Contains(station.StationId) ? "captured" : "")}";
+
+                        <g class="@classes" @onclick="() => Click(station.StationId)"
+                           @onpointerenter="() => Inspect(station.StationId)" @onpointerleave="ClearInspect">
+                            @if (_pulsing.Contains(station.StationId))
+                            {
+                                <circle class="pulse" cx="@BoardLayout.F(p.X)" cy="@BoardLayout.F(p.Y)" r="18" />
+                            }
+                            @if (highlighted)
+                            {
+                                <circle cx="@BoardLayout.F(p.X)" cy="@BoardLayout.F(p.Y)" r="@BoardLayout.F(radius + 14)"
+                                        fill="none" stroke="@HighlightColor" stroke-width="4" stroke-dasharray="7 5"
+                                        style="animation: dash 1.2s linear infinite" />
+                            }
+                            @if (selected)
+                            {
+                                <circle cx="@BoardLayout.F(p.X)" cy="@BoardLayout.F(p.Y)" r="@BoardLayout.F(radius + 21)"
+                                        fill="none" stroke="#FFCB7E" stroke-width="2.5" opacity=".85" />
+                            }
+                            <circle class="ring" cx="@BoardLayout.F(p.X)" cy="@BoardLayout.F(p.Y)"
+                                    r="@BoardLayout.F(radius + 7)" stroke="@ownerColor"
+                                    stroke-width="@(station.OwnerPlayerId.HasValue ? 5 : 2.5)" />
+                            @if (station.IsHomeStation)
+                            {
+                                <circle cx="@BoardLayout.F(p.X)" cy="@BoardLayout.F(p.Y)" r="@BoardLayout.F(radius + 13)"
+                                        fill="none" stroke="@ownerColor" stroke-width="1.6" opacity=".45" />
+                            }
+                            <circle class="core" cx="@BoardLayout.F(p.X)" cy="@BoardLayout.F(p.Y)" r="@BoardLayout.F(radius)"
+                                    fill="@CoreFill(station)" />
+                            <text class="glyph" x="@BoardLayout.F(p.X)" y="@BoardLayout.F(p.Y)">@Glyph(station)</text>
+                            <text class="label" x="@BoardLayout.F(p.X + label.Dx)" y="@BoardLayout.F(p.Y + label.Dy)"
+                                  text-anchor="@label.Anchor">@station.Name</text>
+                        </g>
+                    }
+
+                    @foreach (var group in State.Players.GroupBy(p => p.Hero.CurrentStationId))
+                    {
+                        int index = 0;
+                        int count = group.Count();
+                        foreach (var player in group.OrderBy(p => p.PlayerId))
+                        {
+                            BoardPoint p = Layout.Point(group.Key);
+                            double x = p.X + (count - 1) * -13 + index * 26;
+                            double y = p.Y - 42;
+                            string color = GameCatalog.FactionColor(player.FactionId);
+                            string cls = $"hero-token moving {(player.Hero.IsWounded ? "wounded" : "")}";
+                            <g class="@cls" transform="translate(@BoardLayout.F(x), @BoardLayout.F(y))">
+                                <rect class="body" x="-13" y="-13" width="26" height="26" rx="5"
+                                      transform="rotate(45)" fill="@color" />
+                                <text class="ini" x="0" y="0">@Initial(player)</text>
+                                @if (player.PlayerId == ViewerId)
+                                {
+                                    <circle cx="0" cy="0" r="22" fill="none" stroke="#FFCB7E" stroke-width="2" opacity=".8" />
+                                }
+                            </g>
+                            index++;
+                        }
+                    }
+                </g>
+            </svg>
+
+            @if (_flash)
+            {
+                <div class="board-flash"></div>
+            }
+
+            @if (InspectedStation is { } info)
+            {
+                <div class="board-tip">
+                    <div class="t">@info.Name</div>
+                    <div class="r">
+                        @GameCatalog.StationTypeName(info.Type)
+                        @if (info.IsHomeStation) { <text> · домашняя</text> }
+                        @if (!info.IsInPlay) { <text> · туннели завалены</text> }
+                    </div>
+                    <div class="r">Владелец: <b>@(Catalog.Player(State, info.OwnerPlayerId)?.Nickname ?? "нейтральная")</b></div>
+                    @if (info.ProducedResource is ResourceType resource)
+                    {
+                        <div class="r">Производит: @GameCatalog.ResourceName(resource)</div>
+                    }
+                    @if (info.Type == StationType.Polis)
+                    {
+                        <div class="r">Производит любой ресурс текущего деления</div>
+                    }
+                    <div class="r">Линия: @(info.LineColor == "ring" ? "Кольцевая (Ганза)" : info.LineColor)</div>
+                    <div class="r">Пересадка: @(HasTransfer(info.StationId) ? "есть" : "нет")</div>
+                    @{
+                        var here = State!.Players.Where(p => p.Hero.CurrentStationId == info.StationId).ToList();
+                    }
+                    @if (here.Count > 0)
+                    {
+                        <div class="r">Герои: @string.Join(", ", here.Select(p => $"{p.Hero.HeroName} ({p.Nickname})"))</div>
+                    }
+                    @if (_highlight.Contains(info.StationId))
+                    {
+                        <div class="r act">Клик — @ModeAction</div>
+                    }
+                </div>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public GameState? State { get; set; }
+    [Parameter] public int ViewerId { get; set; }
+    [Parameter] public int Revision { get; set; }
+    [Parameter] public BoardMode Mode { get; set; } = BoardMode.None;
+    [Parameter] public int? SelectedStationId { get; set; }
+    [Parameter] public StatePulse? Pulse { get; set; }
+    [Parameter] public EventCallback<int> OnStationClick { get; set; }
+
+    private BoardLayout Layout = null!;
+    private readonly HashSet<int> _highlight = new();
+    private readonly HashSet<long> _routeEdges = new();
+    private readonly HashSet<int> _pulsing = new();
+    private readonly CancellationTokenSource _lifetime = new();
+    private string _highlightKey = string.Empty;
+    private int _lastPulseVersion;
+    private bool _flash;
+
+    private double _zoom = BoardLayout.DefaultZoom, _panX, _panY;
+    private bool Dragging;
+    private double _lastX, _lastY, _dragDistance;
+    private long _lastDragRender;
+    private int? _hoverId;
+
+    protected override void OnInitialized() => Layout = new BoardLayout(Catalog.Content);
+
+    protected override void OnParametersSet()
+    {
+        BuildHighlight();
+        if (Pulse is null || Pulse.Version == _lastPulseVersion) return;
+        _lastPulseVersion = Pulse.Version;
+        if (Pulse.Captures.Count > 0)
+        {
+            foreach (var capture in Pulse.Captures) _pulsing.Add(capture.StationId);
+            _ = ClearLater(950);
+        }
+        if (Pulse.ThreatOpened) { _flash = true; _ = ClearFlashLater(); }
+    }
+
+    private Station? InspectedStation =>
+        State is null ? null : Catalog.Station(State, _hoverId ?? SelectedStationId ?? 0);
+
+    private string Transform => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"translate({BoardLayout.F(Cx - Cx * _zoom + _panX)}, {BoardLayout.F(Cy - Cy * _zoom + _panY)}) scale({BoardLayout.F(_zoom)})");
+
+    private static double Cx => BoardLayout.CanvasWidth / 2;
+    private static double Cy => BoardLayout.CanvasHeight / 2;
+
+    private bool HasTransfer(int stationId) =>
+        State is not null && State.Connections.Any(c => c.Type == StationConnectionType.Transition &&
+            (c.FromStationId == stationId || c.ToStationId == stationId));
+
+    // Подсветка пересчитывается только при смене снимка, режима или цели.
+    private void BuildHighlight()
+    {
+        string key = $"{Revision}|{(int)Mode}|{SelectedStationId}|{ViewerId}";
+        if (key == _highlightKey) return;
+        _highlightKey = key;
+        _highlight.Clear();
+        _routeEdges.Clear();
+        if (State is null || Mode == BoardMode.None) return;
+        var me = Catalog.Player(State, ViewerId);
+        if (me is null) return;
+
+        switch (Mode)
+        {
+            case BoardMode.Move:
+                var routes = ActionRules.HeroRoutes(State, ViewerId, Catalog.EffectiveSpeed(me));
+                foreach (int id in routes.Keys) _highlight.Add(id);
+                if (SelectedStationId is int goal && routes.TryGetValue(goal, out var path))
+                {
+                    int previous = me.Hero.CurrentStationId;
+                    foreach (int step in path) { _routeEdges.Add(EdgeKey(previous, step)); previous = step; }
+                }
+                break;
+            case BoardMode.AttackArmy:
+                foreach (int id in ActionRules.ArmyTargets(State, ViewerId)) _highlight.Add(id);
+                break;
+            case BoardMode.AttackHero:
+                foreach (var other in State.Players.Where(p => p.PlayerId != ViewerId))
+                {
+                    int id = other.Hero.CurrentStationId;
+                    var station = Catalog.Station(State, id);
+                    if (station is null || !station.IsInPlay || station.Type == StationType.Hansa) continue;
+                    if (Catalog.IsOwnFactionStation(other, station)) continue;
+                    if (State.CurrentPhase == GamePhase.ArmyActions
+                        ? ActionRules.CanArmyReachHero(State, ViewerId, id)
+                        : me.Hero.CurrentStationId == id)
+                        _highlight.Add(id);
+                }
+                break;
+            case BoardMode.Defend:
+                foreach (var s in State.Stations.Where(s => s.OwnerPlayerId == ViewerId && s.IsInPlay))
+                    _highlight.Add(s.StationId);
+                break;
+            case BoardMode.Colonize:
+                foreach (var s in State.Stations.Where(s => s.IsInPlay && s.OwnerPlayerId is null &&
+                             s.Type is not StationType.Hansa and not StationType.Abandoned))
+                    _highlight.Add(s.StationId);
+                break;
+            case BoardMode.Teleport:
+                foreach (var s in State.Stations.Where(s => s.IsInPlay && s.Type != StationType.Abandoned))
+                    _highlight.Add(s.StationId);
+                break;
+            case BoardMode.EnemyStation:
+                foreach (var s in State.Stations.Where(s => s.IsInPlay && s.OwnerPlayerId.HasValue &&
+                             s.OwnerPlayerId != ViewerId && s.Type is not StationType.Hansa and not StationType.Abandoned))
+                    _highlight.Add(s.StationId);
+                break;
+        }
+    }
+
+    private string HighlightColor => Mode switch
+    {
+        BoardMode.Move => "#57E39B",
+        BoardMode.Defend => "#4EA8FF",
+        BoardMode.Colonize or BoardMode.Teleport => "#A97BFF",
+        _ => "#E24B36"
+    };
+
+    private string ModeText => Mode switch
+    {
+        BoardMode.Move => "Выберите станцию назначения",
+        BoardMode.AttackArmy => "Выберите цель для армии",
+        BoardMode.AttackHero => "Выберите героя противника",
+        BoardMode.Defend => "Выберите станцию защиты",
+        BoardMode.Colonize => "Выберите нейтральную станцию",
+        BoardMode.Teleport => "Выберите станцию перемещения",
+        BoardMode.EnemyStation => "Выберите станцию противника",
+        _ => "Обзор поля · тяните мышью, колесо — масштаб"
+    };
+
+    private string ModeAction => Mode switch
+    {
+        BoardMode.Move => "переместить героя",
+        BoardMode.AttackArmy or BoardMode.AttackHero => "атаковать",
+        BoardMode.Defend => "защищать этой станцией",
+        BoardMode.Colonize => "колонизировать",
+        BoardMode.Teleport => "переместиться",
+        BoardMode.EnemyStation => "выбрать целью",
+        _ => "выбрать"
+    };
+
+    private string ModeBadgeClass => Mode == BoardMode.None ? "" : Mode is BoardMode.Move or BoardMode.Defend ? "ok" : "err";
+
+    private static double NodeRadius(Station station) => station.Type switch
+    {
+        StationType.Polis => 20,
+        StationType.Hansa => 18,
+        _ => station.IsHomeStation ? 16 : 13
+    };
+
+    private string OwnerColor(Station station) =>
+        station.OwnerPlayerId is int owner
+            ? GameCatalog.FactionColor(Catalog.Player(State, owner)?.FactionId)
+            : station.IsInPlay ? "#46586A" : "#2A343C";
+
+    private string CoreFill(Station station) => station.Type switch
+    {
+        StationType.Polis => "url(#polisFill)",
+        StationType.Hansa => "url(#hansaFill)",
+        StationType.Abandoned => "#3A4650",
+        _ => GameCatalog.LineColor(station.LineColor)
+    };
+
+    private static string Glyph(Station station) => station.Type switch
+    {
+        StationType.Polis => "★",
+        StationType.Hansa => "◈",
+        StationType.Abandoned => "✕",
+        _ => station.ProducedResource is ResourceType r ? GameCatalog.ResourceShort(r) : ""
+    };
+
+    private static string Initial(PlayerGameState player) =>
+        string.IsNullOrWhiteSpace(player.Hero.HeroName) ? "?" : player.Hero.HeroName[..1].ToUpperInvariant();
+
+    private static long EdgeKey(int a, int b) => a < b ? ((long)a << 32) | (uint)b : ((long)b << 32) | (uint)a;
+
+    private void PointerDown(PointerEventArgs e)
+    {
+        Dragging = true;
+        _dragDistance = 0;
+        _lastX = e.OffsetX;
+        _lastY = e.OffsetY;
+    }
+
+    private void PointerMove(PointerEventArgs e)
+    {
+        if (!Dragging) return;
+        double dx = e.OffsetX - _lastX, dy = e.OffsetY - _lastY;
+        _dragDistance += Math.Abs(dx) + Math.Abs(dy);
+        _panX += dx * 3.0 / _zoom;
+        _panY += dy * 3.0 / _zoom;
+        _lastX = e.OffsetX;
+        _lastY = e.OffsetY;
+        long now = Environment.TickCount64;
+        if (now - _lastDragRender < 28) return;
+        _lastDragRender = now;
+        StateHasChanged();
+    }
+
+    private void PointerUp(PointerEventArgs e)
+    {
+        if (!Dragging) return;
+        Dragging = false;
+        StateHasChanged();
+    }
+
+    private void Wheel(WheelEventArgs e) => Zoom(e.DeltaY < 0 ? 0.2 : -0.2);
+    private void Zoom(double delta) => _zoom = Math.Clamp(_zoom + delta, 0.5, 5.0);
+    private void Reset() { _zoom = BoardLayout.DefaultZoom; _panX = 0; _panY = 0; }
+    private void Fit() { _zoom = 0.85; _panX = 0; _panY = 0; }
+
+    private async Task Click(int stationId)
+    {
+        if (_dragDistance > 8) return;
+        await OnStationClick.InvokeAsync(stationId);
+    }
+
+    private void Inspect(int stationId) { _hoverId = stationId; StateHasChanged(); }
+    private void ClearInspect() { if (_hoverId is null) return; _hoverId = null; StateHasChanged(); }
+
+    private async Task ClearLater(int delay)
+    {
+        try
+        {
+            await Task.Delay(delay, _lifetime.Token);
+            await InvokeAsync(() => { _pulsing.Clear(); StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private async Task ClearFlashLater()
+    {
+        try
+        {
+            await Task.Delay(1150, _lifetime.Token);
+            await InvokeAsync(() => { _flash = false; StateHasChanged(); });
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    public void Dispose() { _lifetime.Cancel(); _lifetime.Dispose(); }
+}

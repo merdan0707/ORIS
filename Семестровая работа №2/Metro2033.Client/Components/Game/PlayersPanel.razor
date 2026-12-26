@@ -1,0 +1,92 @@
+@namespace Metro2033.Client.Components
+@inject GameCatalog Catalog
+
+<div class="panel col-scroll">
+    <div class="panel-head">
+        <span class="panel-title">Игроки</span>
+        <span class="spacer"></span>
+        <span class="badge @(State.Players.All(p => p.IsConnected) ? "ok" : "err")">
+            @State.Players.Count(p => p.IsConnected) / @State.Players.Count на связи
+        </span>
+    </div>
+    <div class="panel-body" style="display:flex;flex-direction:column;gap:10px">
+        @foreach (int playerId in ActionRules.TurnOrder(State))
+        {
+            var player = Catalog.Player(State, playerId)!;
+            string accent = GameCatalog.FactionColor(player.FactionId);
+            int stations = State.Stations.Count(s => s.OwnerPlayerId == player.PlayerId);
+            int target = Math.Max(1, player.VictoryPointTarget);
+            int percent = (int)Math.Clamp(player.VictoryPoints * 100.0 / target, 0, 100);
+            var heroStation = Catalog.Station(State, player.Hero.CurrentStationId);
+
+            <div class="player-card @(State.CurrentPlayerId == player.PlayerId ? "turn" : "") @(player.IsConnected ? "" : "disconnected")"
+                 style="--accent:@accent">
+                <div class="pc-head">
+                    <span class="pc-avatar" style="background:@accent">@(player.Nickname.Length > 0 ? player.Nickname[..1].ToUpperInvariant() : "?")</span>
+                    <div class="pc-id">
+                        <div class="pc-name">
+                            @player.Nickname
+                            @if (player.PlayerId == ViewerId) { <span class="tag" style="font-size:10px;padding:1px 6px;border-radius:4px;background:rgba(240,169,59,.18);color:#FFCB7E">ВЫ</span> }
+                            @if (!player.IsConnected) { <span class="conn-dot off"></span> }
+                        </div>
+                        <div class="pc-sub" title="@player.Email">@player.Email</div>
+                    </div>
+                    <div class="pc-vp">
+                        <b>@player.VictoryPoints</b>
+                        <span>из @target ОП</span>
+                    </div>
+                </div>
+
+                <div class="vp-track"><div class="vp-fill" style="width:@(percent)%"></div></div>
+
+                <div class="pc-stats">
+                    <span class="res-chip" title="Свиньи">
+                        <span class="res-dot" style="background:@GameCatalog.ResourceColor(ResourceType.Pigs)">С</span>@player.Pigs
+                    </span>
+                    <span class="res-chip" title="Грибы">
+                        <span class="res-dot" style="background:@GameCatalog.ResourceColor(ResourceType.Mushrooms)">Г</span>@player.Mushrooms
+                    </span>
+                    <span class="res-chip" title="Патроны">
+                        <span class="res-dot" style="background:@GameCatalog.ResourceColor(ResourceType.Ammo)">П</span>@player.Ammo
+                    </span>
+                    <span class="res-chip army-chip" title="Сила армии">⚔ @player.ArmyStrength</span>
+                </div>
+
+                <div class="pc-hero">
+                    <span>@player.Hero.HeroName</span>
+                    <span class="loc">◈ @heroStation?.Name</span>
+                </div>
+
+                <div class="pc-tags">
+                    <span class="badge" style="border-color:@accent;color:@accent">@player.FactionName</span>
+                    <span class="badge">станций: @stations</span>
+                    @if (player.PolisStationsControlled > 0)
+                    {
+                        <span class="badge rad">Полис: @player.PolisStationsControlled / 4</span>
+                    }
+                    @if (player.Missions.CompletedMissionCardIds.Count > 0)
+                    {
+                        <span class="badge ok">заданий: @player.Missions.CompletedMissionCardIds.Count</span>
+                    }
+                    @if (player.EquipmentCardIds.Count > 0)
+                    {
+                        <span class="badge info">снаряжение: @player.EquipmentCardIds.Count</span>
+                    }
+                    @if (player.PlayerId == State.FirstPlayerId)
+                    {
+                        <span class="badge warn">первый игрок</span>
+                    }
+                    @if (player.Hero.IsWounded)
+                    {
+                        <span class="badge err">ранен</span>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+}

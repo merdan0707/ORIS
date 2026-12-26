@@ -1,0 +1,468 @@
+@using Metro2033.Game.Models.State
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+@inject GameCatalog Catalog
+
+@if (State.PendingThreatRewards.FirstOrDefault() is { } reward && reward.PlayerId == ViewerId)
+{
+    <div class="action-section urgent">
+        <div class="action-title">Награда за отражённую угрозу</div>
+
+        @if (reward.RewardType == "gain_resource")
+        {
+            <p class="action-note">Получите @reward.Amount ед. ресурса на выбор.</p>
+            <div class="action-row">
+                @foreach (var resource in Resources)
+                {
+                    <button class="btn ghost sm" disabled="@(ActionRules.Supply(State, resource) == 0)"
+                            @onclick="() => GainResource(resource)">
+                        @GameCatalog.ResourceName(resource) (@ActionRules.Supply(State, resource))
+                    </button>
+                }
+            </div>
+        }
+        else if (reward.RewardType == "opponent_loses_resource")
+        {
+            <p class="action-note">Выберите соперника и ресурс: он потеряет до @reward.Amount ед.</p>
+            <div class="action-row">
+                <select class="select" @bind="_rewardOpponent">
+                    <option value="0">— соперник —</option>
+                    @foreach (var other in State.Players.Where(p => p.PlayerId != ViewerId))
+                    {
+                        <option value="@other.PlayerId">@other.Nickname (@(other.Pigs + other.Mushrooms + other.Ammo))
+                        </option>
+                    }
+                </select>
+                <select class="select" @bind="_rewardResource">
+                    @foreach (var resource in Resources)
+                    {
+                        <option value="@resource">@GameCatalog.ResourceName(resource)</option>
+                    }
+                </select>
+            </div>
+            <div class="action-row" style="margin-top:9px">
+                <button class="btn danger" disabled="@(_rewardOpponent == 0)" @onclick="StealResource">Применить
+                </button>
+                @if (NoOpponentResources)
+                {
+                    <button class="btn ghost" @onclick="SkipReward">Пропустить</button>
+                }
+            </div>
+        }
+        else if (reward.RewardType == "opponent_loses_station")
+        {
+            <p class="action-note">Выберите станцию соперника на схеме — она станет нейтральной.</p>
+            <div class="action-row">
+                <button class="btn @(Context.Mode == BoardMode.EnemyStation ? "info" : "ghost")"
+                        @onclick="() => Toggle(BoardMode.EnemyStation)">
+                    @(Context.Mode == BoardMode.EnemyStation ? "Выбор на поле активен" : "Выбрать станцию на поле")
+                </button>
+            </div>
+            @if (Context.Selected is int stationId)
+            {
+                <p class="hint" style="margin-top:8px">Цель: <b>@Catalog.StationName(State, stationId)</b></p>
+            }
+
+            <div class="action-row" style="margin-top:9px">
+                <button class="btn danger" disabled="@(Context.Selected is null)" @onclick="TakeStation">Лишить
+                    станции
+                </button>
+                @if (NoEnemyStations)
+                {
+                    <button class="btn ghost" @onclick="SkipReward">Пропустить</button>
+                }
+            </div>
+        }
+        else if (reward.RewardType == "free_equipment_or_quest")
+        {
+            <p class="action-note">Возьмите бесплатно карту задания или снаряжение с рынка Ганзы.</p>
+            <div class="action-row">
+                <button class="btn sm @(_rewardChoice == "quest" ? "info" : "ghost")"
+                        disabled="@QuestDeckEmpty" @onclick="() => SetRewardChoice(true)">Задание
+                </button>
+                <button class="btn sm @(_rewardChoice == "equipment" ? "info" : "ghost")"
+                        disabled="@MarketEmpty" @onclick="() => SetRewardChoice(false)">Снаряжение
+                </button>
+            </div>
+
+            @if (_rewardChoice == "quest")
+            {
+                <button class="btn block success" style="margin-top:9px" disabled="@QuestDeckEmpty"
+                        @onclick="TakeQuestReward">Взять задание
+                </button>
+            }
+            else
+            {
+                <div class="action-list" style="margin-top:9px">
+                    @foreach (string cardId in State.EquipmentMarket.CardIds)
+                    {
+                        var card = Catalog.Equipment(cardId);
+                        <button class="card-tile @(_rewardCard == cardId ? "owned" : "")"
+                                @onclick="() => PickRewardCard(cardId)">
+                            <div class="cn">@card?.Name</div>
+                            <div class="cd">@card?.PropertyDescription</div>
+                        </button>
+                    }
+                </div>
+                @if (RewardAtLimit)
+                {
+                    <select class="select" style="margin-top:9px" @bind="_rewardDiscard">
+                        <option value="">— что сбросить (лимит) —</option>
+                        @foreach (string owned in Me?.EquipmentCardIds ?? new List<string>())
+                        {
+                            <option value="@owned">@Catalog.Equipment(owned)?.Name</option>
+                        }
+                    </select>
+                }
+
+                <button class="btn block success" style="margin-top:9px"
+                        disabled="@(!CanTakeRewardEquipment)" @onclick="TakeEquipmentReward">Забрать снаряжение
+                </button>
+            }
+
+            @if (QuestDeckEmpty && MarketEmpty)
+            {
+                <button class="btn ghost block" style="margin-top:9px" @onclick="SkipReward">Пропустить: брать нечего
+                </button>
+            }
+        }
+    </div>
+}
+
+@if (State.IsRoundThreatPending)
+{
+    @if (State.PendingThreatCardId is null && ActionRules.NextThreatDeclarer(State) == ViewerId)
+    {
+        <div class="action-section urgent">
+            <div class="action-title">Угроза из туннелей: объявите защиту</div>
+            <p class="action-note">
+                Карта угрозы ещё закрыта. Выберите свою станцию и чем будете её защищать.
+                Армия защищает всегда; герой — только если стоит на этой станции.
+            </p>
+            <div class="action-row">
+                <button class="btn @(Context.Mode == BoardMode.Defend ? "info" : "ghost")"
+                        @onclick="() => Toggle(BoardMode.Defend)">
+                    @(Context.Mode == BoardMode.Defend ? "Выбор станции активен" : "Выбрать станцию на поле")
+                </button>
+            </div>
+            @if (Context.Selected is int defendId)
+            {
+                <p class="hint" style="margin-top:8px">Станция: <b>@Catalog.StationName(State, defendId)</b></p>
+                <div class="action-row" style="margin-top:8px">
+                    <button class="btn sm @(Context.DefenseMode == "army" ? "info" : "ghost")"
+                            @onclick="() => SetDefense(true)">
+                        Армия (@(Me?.ArmyStrength ?? 0))
+                    </button>
+                    <button class="btn sm @(Context.DefenseMode == "hero" ? "info" : "ghost")"
+                            disabled="@(!HeroOnSelected)" @onclick="() => SetDefense(false)">
+                        Герой (@(Me is null ? 0 : Catalog.HeroStrength(Me)))
+                    </button>
+                </div>
+                <button class="btn block success" style="margin-top:10px" @onclick="() => DeclareDefense(defendId)">
+                    Объявить защиту
+                </button>
+            }
+        </div>
+    }
+    else if (State.PendingThreatCardId is not null && State.ThreatModifierChooserPlayerId == ViewerId)
+    {
+        <div class="action-section urgent">
+            <div class="action-title">Окно W2: модификаторы против угрозы</div>
+            <div class="card-tile" style="cursor:default">
+                <div class="cn">
+                    <span class="res-dot" style="background:@GameCatalog.ThreatTypeColor(ThreatTypeValue)">!</span>
+                    @(OpenedThreat?.Name ?? "Угроза")
+                </div>
+                <div class="cd">
+                    Сила @(OpenedThreat?.Strength.ToString() ?? "?") · @GameCatalog.ThreatTypeName(ThreatTypeValue)
+                    @if (OpenedThreat?.BonusStrength is int bonus)
+                    {
+                        <text>
+                            · @bonus при @(OpenedThreat.BonusIfStationHasTransfer == true ? "наличии" : "отсутствии") пересадки</text>
+                    }
+                </div>
+            </div>
+            <p class="action-note" style="margin-top:9px">
+                Ваша защита: <b>@Catalog.StationName(State, MySelection?.StationId ?? 0)</b>,
+                @(MySelection?.DefenseMode == "hero" ? "герой" : "армия").
+                Модификатор: @((MySelection?.CombatStrengthModifier ?? 0).ToString("+#;-#;0"))
+            </p>
+            <div class="action-row">
+                <button class="btn danger" disabled="@(!HasGrenade)" @onclick="ThreatGrenade">Граната +3</button>
+                <button class="btn ghost" @onclick="ThreatPass">Готов</button>
+            </div>
+
+            @if (Me is { } w2player)
+            {
+                var abilities = w2player.Missions.ActiveMissionCardIds
+                    .Concat(w2player.Missions.CompletedMissionCardIds)
+                    .Select(id => (Id: id, Mission: Catalog.Mission(id)))
+                    .Where(x => x.Mission is not null &&
+                                (GameCatalog.IsArmyModifier(x.Mission.BaseCardId) || GameCatalog.IsHeroModifier(x.Mission.BaseCardId)))
+                    .ToList();
+                if (abilities.Count > 0)
+                {
+                    <div class="action-title" style="margin-top:12px">Свойства заданий</div>
+                    <div class="action-list">
+                        @foreach (var item in abilities)
+                        {
+                            bool isDone = w2player.Missions.CompletedMissionCardIds.Contains(item.Id);
+                            bool spent = w2player.Missions.LastAbilityUsedRoundByCardId.TryGetValue(item.Id, out int usedRound)
+                                         && usedRound == State.RoundNumber;
+                            bool matches = MySelection is { } sel &&
+                                               (GameCatalog.IsArmyModifier(item.Mission!.BaseCardId)
+                                                   ? sel.DefenseMode == "army"
+                                                   : sel.DefenseMode == "hero");
+                            <div class="card-tile" style="cursor:default">
+                                <div class="cn">@item.Mission!.Name</div>
+                                <div class="cd">@item.Mission.AbilityDescription</div>
+                                <button class="btn sm ghost block" style="margin-top:7px"
+                                        disabled="@(!matches || (isDone && (w2player.Ammo < 1 || spent)))"
+                                        @onclick="() => ThreatAbility(item.Id)">
+                                    @(isDone ? "Применить за 1 патрон" : "Сбросить ради свойства")
+                                </button>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+    else
+    {
+        <div class="action-section">
+            <div class="action-title">Общая угроза</div>
+            <p class="action-note">
+                @(State.PendingThreatCardId is null
+                    ? $"Защиту объявляет {Catalog.Player(State, ActionRules.NextThreatDeclarer(State))?.Nickname ?? "—"}."
+                    : $"Окно модификаторов у {Catalog.Player(State, State.ThreatModifierChooserPlayerId)?.Nickname ?? "—"}.")
+            </p>
+        </div>
+    }
+}
+
+@if (ActionRules.NextPolisStation(State) is int polisId && polisId != 0 &&
+     Catalog.Station(State, polisId)?.OwnerPlayerId == ViewerId)
+{
+    <div class="action-section urgent">
+        <div class="action-title">Производство Полиса</div>
+        <p class="action-note">Станция <b>@Catalog.StationName(State, polisId)</b>: выберите ресурс этого деления.</p>
+        <div class="action-row">
+            @foreach (var resource in CellResources)
+            {
+                <button class="btn ghost sm" disabled="@(ActionRules.Supply(State, resource) == 0)"
+                        @onclick="() => ChoosePolis(polisId, resource)">
+                    @GameCatalog.ResourceName(resource)
+                </button>
+            }
+        </div>
+    </div>
+}
+
+@if (State.PendingTaxationPlayerIds.FirstOrDefault() == ViewerId && ViewerId != 0)
+{
+    <div class="action-section urgent">
+        <div class="action-title">Закон «Налогообложение»</div>
+        <p class="action-note">Возьмите один дополнительный ресурс из общего резерва.</p>
+        <div class="action-row">
+            @foreach (var resource in Resources)
+            {
+                <button class="btn ghost sm" disabled="@(ActionRules.Supply(State, resource) == 0)"
+                        @onclick="() => ChooseTax(resource)">
+                    @GameCatalog.ResourceName(resource) (@ActionRules.Supply(State, resource))
+                </button>
+            }
+        </div>
+    </div>
+}
+
+@if (State.PendingColonizationPlayerIds.FirstOrDefault() == ViewerId && ViewerId != 0)
+{
+    <div class="action-section urgent">
+        <div class="action-title">Закон «Колонизация»</div>
+        <p class="action-note">Захватите нейтральную станцию без боя: 2 свиньи, 2 гриба, 2 патрона.</p>
+        <div class="action-row">
+            <button class="btn @(Context.Mode == BoardMode.Colonize ? "info" : "ghost")"
+                    @onclick="() => Toggle(BoardMode.Colonize)">
+                @(Context.Mode == BoardMode.Colonize ? "Выбор станции активен" : "Выбрать станцию на поле")
+            </button>
+        </div>
+        @if (Context.Selected is int colonizeId)
+        {
+            <p class="hint" style="margin-top:8px">Цель: <b>@Catalog.StationName(State, colonizeId)</b></p>
+        }
+        <div class="action-row" style="margin-top:9px">
+            <button class="btn success" disabled="@(Context.Selected is null || !CanColonize)" @onclick="Colonize">
+                Колонизировать
+            </button>
+            <button class="btn ghost" @onclick="() => Client.ActionAsync(GameActionTypes.SkipColonization)">Пропустить
+            </button>
+        </div>
+        @if (!CanColonize)
+        {
+            <p class="hint err" style="margin-top:8px">Не хватает ресурсов — доступен только пропуск.</p>
+        }
+    </div>
+}
+
+@if (State.PendingLawChooserPlayerId == ViewerId && State.PendingLawCardIds.Count == 2)
+{
+    <div class="action-section urgent">
+        <div class="action-title">Конфедерация 1905: просмотр законов</div>
+        <p class="action-note">Выберите, какой закон вынести на голосование. Вторая карта уйдёт под низ колоды.</p>
+        <div class="action-list">
+            @foreach (string lawId in State.PendingLawCardIds)
+            {
+                var law = Catalog.Law(lawId);
+                <button class="card-tile" @onclick="() => ChooseLaw(lawId)">
+                    <div class="cn">@law?.Name</div>
+                    <div class="cd">@law?.Text</div>
+                </button>
+            }
+        </div>
+        <button class="btn ghost block" style="margin-top:9px" @onclick="SkipLawPeek">Не пользоваться свойством</button>
+    </div>
+}
+
+@if (State.PendingLawId is not null && ActionRules.ExpectedVoter(State) == ViewerId)
+{
+    <div class="action-section urgent">
+        <div class="action-title">Голосование по закону</div>
+        <div class="card-tile" style="cursor:default">
+            <div class="cn">@PendingLaw?.Name</div>
+            <div class="cd">@PendingLaw?.Text</div>
+        </div>
+        <p class="action-note" style="margin-top:9px">
+            Ваших голосов: <b>@VoteWeight</b> (по числу станций@(Me?.FactionId == "c1905" ? " + 3 за фракцию" : "")).
+        </p>
+        <div class="action-row">
+            <button class="btn success" @onclick="() => Vote(true)">За</button>
+            <button class="btn danger" @onclick="() => Vote(false)">Против</button>
+        </div>
+        <p class="hint" style="margin-top:8px">При равенстве голосов закон отклоняется.</p>
+    </div>
+}
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+    [Parameter] public ActionContext Context { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+    
+    private int _rewardOpponent;
+    private ResourceType _rewardResource = ResourceType.Ammo;
+    private string _rewardChoice = "quest";
+    private string _rewardCard = string.Empty;
+    private string _rewardDiscard = string.Empty;
+
+    private static readonly ResourceType[] Resources = [ResourceType.Pigs, ResourceType.Mushrooms, ResourceType.Ammo];
+
+    private PlayerGameState? Me => Catalog.Player(State, ViewerId);
+    private IReadOnlyList<ResourceType> CellResources => ActionRules.CellResources(State, Catalog);
+    private LawCardData? PendingLaw => Catalog.Law(State.PendingLawId);
+    private ThreatCardDefinition? OpenedThreat => Catalog.Threat(State.PendingThreatCardId, State.CurrentStage);
+    private ThreatType ThreatTypeValue => OpenedThreat?.Type ?? ThreatType.Physical;
+    private ThreatDefenseSelection? MySelection => State.ThreatDefenseSelections.GetValueOrDefault(ViewerId);
+
+    private bool HasGrenade => Me is { } me && Catalog.HasEquipment(me, "grenade");
+    private bool HeroOnSelected => Me is { } me && Context.Selected is int id && me.Hero.CurrentStationId == id;
+    private bool CanColonize => Me is { Pigs: >= 2, Mushrooms: >= 2, Ammo: >= 2 };
+    private bool QuestDeckEmpty => State.MissionDeck.DrawPile.Count + State.MissionDeck.DiscardPile.Count == 0;
+    private bool MarketEmpty => State.EquipmentMarket.CardIds.Count == 0;
+    private bool NoOpponentResources => State.Players.Where(p => p.PlayerId != ViewerId).All(p => p.Pigs + p.Mushrooms + p.Ammo == 0);
+
+    private bool NoEnemyStations => !State.Stations.Any(s => s.IsInPlay && s.OwnerPlayerId.HasValue &&
+                                                             s.OwnerPlayerId != ViewerId && s.Type is not StationType.Hansa and not StationType.Abandoned);
+
+    private bool RewardAtLimit => Me is { } me && me.EquipmentCardIds.Count >= Catalog.EquipmentLimit(State, me);
+
+    private bool CanTakeRewardEquipment =>
+        !MarketEmpty && !string.IsNullOrEmpty(_rewardCard) && (!RewardAtLimit || !string.IsNullOrEmpty(_rewardDiscard));
+
+    private int VoteWeight => State.Stations.Count(s => s.OwnerPlayerId == ViewerId) + (Me?.FactionId == "c1905" ? 3 : 0);
+
+    // ── Награды ─────────────────────────────────────────────────────────
+    private Task GainResource(ResourceType resource) =>
+        SendReward(new ThreatRewardPayload { Resource = resource.ToString() });
+
+    private Task StealResource() =>
+        SendReward(new ThreatRewardPayload { OpponentPlayerId = _rewardOpponent, Resource = _rewardResource.ToString() });
+
+    private Task TakeStation() =>
+        SendReward(new ThreatRewardPayload { StationId = Context.Selected ?? 0 });
+
+    private Task TakeQuestReward() =>
+        SendReward(new ThreatRewardPayload { Choice = "quest" });
+
+    private Task TakeEquipmentReward() =>
+        SendReward(new ThreatRewardPayload
+        {
+            Choice = "equipment",
+            CardId = _rewardCard,
+            DiscardCardId = string.IsNullOrEmpty(_rewardDiscard) ? null : _rewardDiscard
+        });
+
+    private Task SkipReward() => Client.ActionAsync(GameActionTypes.SkipThreatReward);
+
+    private void PickRewardCard(string cardId) => _rewardCard = cardId;
+    private void SetRewardChoice(bool quest) => _rewardChoice = quest ? "quest" : "equipment";
+
+    private async Task SendReward(ThreatRewardPayload payload)
+    {
+        await Client.ActionJsonAsync(GameActionTypes.ChooseThreatReward, payload);
+        Context.Reset();
+        _rewardCard = string.Empty;
+        _rewardDiscard = string.Empty;
+        await OnChanged.InvokeAsync();
+    }
+
+    private sealed class ThreatRewardPayload
+    {
+        public string? Resource { get; set; }
+        public int OpponentPlayerId { get; set; }
+        public int StationId { get; set; }
+        public string? Choice { get; set; }
+        public string? CardId { get; set; }
+        public string? DiscardCardId { get; set; }
+    }
+
+    // ── Общая угроза ────────────────────────────────────────────────────
+    private void SetDefense(bool army) => Context.DefenseMode = army ? "army" : "hero";
+
+    private Task DeclareDefense(int stationId) =>
+        Client.ActionJsonAsync(GameActionTypes.ChooseThreatDefense,
+            new { StationId = stationId, DefenseMode = Context.DefenseMode });
+
+    private Task ThreatAbility(string cardId) =>
+        Client.ActionJsonAsync(GameActionTypes.UseMissionAbility, new { CardId = cardId, TargetPlayerId = ViewerId });
+    private Task ThreatGrenade() => Client.ActionTextAsync(GameActionTypes.ResolveThreatModifierWindow, "grenade");
+    private Task ThreatPass() => Client.ActionTextAsync(GameActionTypes.ResolveThreatModifierWindow, "pass");
+
+    // ── Производство, налог, колонизация, законы ────────────────────────
+    private Task ChoosePolis(int stationId, ResourceType resource) =>
+        Client.ActionJsonAsync(GameActionTypes.ChoosePolisResource,
+            new { StationId = stationId, Resource = resource.ToString() });
+
+    private Task ChooseTax(ResourceType resource) =>
+        Client.ActionTextAsync(GameActionTypes.ChooseTaxResource, resource.ToString());
+
+    private async Task Colonize()
+    {
+        if (Context.Selected is not int stationId) return;
+        await Client.ActionJsonAsync(GameActionTypes.Colonize, stationId);
+        Context.Reset();
+        await OnChanged.InvokeAsync();
+    }
+
+    private Task ChooseLaw(string lawId) => Client.ActionTextAsync(GameActionTypes.ChooseLawCard, lawId);
+    private Task SkipLawPeek() => Client.ActionTextAsync(GameActionTypes.ChooseLawCard, "skip");
+    private Task Vote(bool yes) => Client.ActionJsonAsync(GameActionTypes.VoteLaw, yes);
+
+    private async Task Toggle(BoardMode mode)
+    {
+        Context.Mode = Context.Mode == mode ? BoardMode.None : mode;
+        Context.Selected = null;
+        await OnChanged.InvokeAsync();
+    }
+
+}

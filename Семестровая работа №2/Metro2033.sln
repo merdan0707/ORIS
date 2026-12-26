@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metro2033.Server", "Metro2033.Server\Metro2033.Server.csproj", "{89E5EE66-872E-444A-8B65-9F05BEB4AEFC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metro2033.Client", "Metro2033.Client\Metro2033.Client.csproj", "{C73266E0-0CB5-4EDD-9AA2-7E9912C81267}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metro2033.Protocol", "Metro2033.Protocol\Metro2033.Protocol.csproj", "{DCE2194F-7012-44DF-A1CA-797DC7F56DFC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Metro2033.Game", "Metro2033.Game\Metro2033.Game.csproj", "{7C444CE6-4A0B-447E-B7B2-52945149C581}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{89E5EE66-872E-444A-8B65-9F05BEB4AEFC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{89E5EE66-872E-444A-8B65-9F05BEB4AEFC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{89E5EE66-872E-444A-8B65-9F05BEB4AEFC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{89E5EE66-872E-444A-8B65-9F05BEB4AEFC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C73266E0-0CB5-4EDD-9AA2-7E9912C81267}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C73266E0-0CB5-4EDD-9AA2-7E9912C81267}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C73266E0-0CB5-4EDD-9AA2-7E9912C81267}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C73266E0-0CB5-4EDD-9AA2-7E9912C81267}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DCE2194F-7012-44DF-A1CA-797DC7F56DFC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DCE2194F-7012-44DF-A1CA-797DC7F56DFC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DCE2194F-7012-44DF-A1CA-797DC7F56DFC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DCE2194F-7012-44DF-A1CA-797DC7F56DFC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7C444CE6-4A0B-447E-B7B2-52945149C581}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7C444CE6-4A0B-447E-B7B2-52945149C581}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7C444CE6-4A0B-447E-B7B2-52945149C581}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7C444CE6-4A0B-447E-B7B2-52945149C581}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

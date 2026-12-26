@@ -1,0 +1,310 @@
+@namespace Metro2033.Client.Components
+@using Metro2033.Protocol.Packets.Lobby
+@inject GameClient Client
+@inject GameCatalog Catalog
+@implements IDisposable
+
+<div class="lobby">
+    <div class="lobby-left">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">Подключённые игроки</span>
+                <span class="spacer"></span>
+                <span class="badge @(Players.Count == 4 ? "ok" : "warn")">@Players.Count / 4</span>
+            </div>
+            <div class="panel-body">
+                <div class="roster">
+                    @foreach (var member in Players)
+                    {
+                        bool choosing = member.PlayerId == Client.Lobby?.CurrentSelectionPlayerId;
+                        <div
+                            class="roster-card @(member.PlayerId == Client.PlayerId ? "me" : "") @(choosing ? "choosing" : "")">
+                            <div class="roster-avatar" style="background:@GameCatalog.FactionColor(member.FactionId)">
+                                @(member.Nickname.Length > 0 ? member.Nickname[..1].ToUpperInvariant() : "?")
+                            </div>
+                            <div class="roster-main">
+                                <div class="roster-name">
+                                    @member.Nickname
+                                    @if (member.PlayerId == Client.PlayerId)
+                                    {
+                                        <span class="tag">ВЫ</span>
+                                    }
+                                </div>
+                                <div class="roster-mail">@member.Email</div>
+                                <div class="roster-meta">
+                                    @Catalog.FactionName(member.FactionId) · @Catalog.HeroName(member.HeroId)
+                                </div>
+                            </div>
+                            <div class="roster-side">
+                                <span class="conn-dot"></span>
+                                <span
+                                    class="badge @(member.IsReady ? "ok" : "")">@(member.IsReady ? "готов" : "ждёт")</span>
+                            </div>
+                        </div>
+                    }
+                    @for (int seat = Players.Count; seat < 4; seat++)
+                    {
+                        <div class="roster-card" style="opacity:.45">
+                            <div class="roster-avatar" style="background:#2A3742">·</div>
+                            <div class="roster-main">
+                                <div class="roster-name">Свободное место</div>
+                                <div class="roster-mail">ожидание подключения</div>
+                            </div>
+                            <div class="roster-side"><span class="conn-dot off"></span></div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head"><span class="panel-title">Порядок подготовки</span></div>
+            <div class="panel-body">
+                <div class="stage-track">
+                    @foreach (var stage in Stages)
+                    {
+                        <div
+                            class="stage-step @(Stage == stage.Key ? "active" : StageIndex(Stage) > stage.Index ? "done" : "")">
+                            <div class="n">0@(stage.Index + 1)</div>
+                            <div class="t">@stage.Title</div>
+                        </div>
+                    }
+                </div>
+                <p class="hint" style="margin-top:10px">
+                    Фракции выбирают по возрастанию номера игрока, героев — в обратном порядке.
+                    Фракции должны быть соседями по территории.
+                </p>
+            </div>
+        </div>
+
+        <div class="panel ready-bar">
+            <div class="count">@ReadyCount<small> / 4 готовы</small></div>
+            <span class="spacer" style="flex:1"></span>
+            @if (Me is { } readyPlayer)
+            {
+                <button class="btn @(readyPlayer.IsReady ? "ghost" : "success")"
+                        disabled="@(string.IsNullOrEmpty(readyPlayer.FactionId) || string.IsNullOrEmpty(readyPlayer.HeroId))"
+                        @onclick="() => Client.SetReadyAsync(!readyPlayer.IsReady)">
+                    @(readyPlayer.IsReady ? "Отменить готовность" : "Я готов")
+                </button>
+            }
+            <button class="btn" disabled="@(!AllReady)" @onclick="Client.StartGameAsync">Начать партию</button>
+        </div>
+    </div>
+
+    <div class="lobby-right">
+        <div class="panel">
+            <div class="panel-head">
+                <span class="panel-title">@SelectionTitle</span>
+                <span class="spacer"></span>
+                @if (Stage != "ready" && Client.Lobby?.CurrentSelectionPlayerId is int chooser && chooser != 0)
+                {
+                    <span class="badge @(IsMyPick ? "ok" : "info")">
+        @(IsMyPick ? "ваш выбор" : $"выбирает {Players.FirstOrDefault(p => p.PlayerId == chooser)?.Nickname}")
+    </span>
+                }
+            </div>
+            <div class="panel-body">
+                @if (Stage == "faction")
+                {
+                    <p class="action-note">
+                        Территории выбранных фракций останутся в игре; остальные туннели будут завалены.
+                    </p>
+                    <div class="pick-grid">
+                        @foreach (var faction in Catalog.Factions)
+                        {
+                            bool factionTaken = Players.Any(p => p.FactionId == faction.Id && p.PlayerId != Client.PlayerId);
+                            bool factionAllowed = FactionAllowed(faction.Id);
+                            bool factionMine = Me?.FactionId == faction.Id;
+                            <button class="pick-card @(factionMine ? "selected" : "") @(factionTaken ? "taken" : "")"
+                                    style="--accent:@GameCatalog.FactionColor(faction.Id)"
+                                    disabled="@(!IsMyPick || factionTaken || !factionAllowed)"
+                                    @onclick="() => Client.SelectFactionAsync(faction.Id)">
+                                @if (factionTaken)
+                                {
+                                    <span class="badge err pick-flag">занято</span>
+                                }
+                                else if (!factionAllowed)
+                                {
+                                    <span class="badge warn pick-flag">не сосед</span>
+                                }
+                                <div class="pick-head">
+                <span class="pick-sigil" style="background:@GameCatalog.FactionColor(faction.Id)">
+                                        @faction.Name[..1]
+                                    </span>
+                                    <div>
+                                        <div class="pick-name">@faction.Name</div>
+                                        <div class="pick-sub">цель: @(faction.Id == "redline" ? 9 : 10) ОП</div>
+                                    </div>
+                                </div>
+                                <div class="pick-text">@faction.Ability</div>
+                                <div class="pick-stats">
+                                    <span class="stat-chip">старт: @Catalog.StartBonusText(faction.StartBonus)</span>
+                                </div>
+                            </button>
+                        }
+                    </div>
+                }
+                else if (Stage == "hero")
+                {
+                    <p class="action-note">
+                        Герой действует в фазе IV: перемещается по тоннелям, атакует, торгует на Ганзе,
+                        берёт задания и проводит разведку.
+                    </p>
+                    <div class="pick-grid">
+                        @foreach (var hero in Catalog.Heroes)
+                        {
+                            bool heroTaken = Players.Any(p => p.HeroId == hero.Id && p.PlayerId != Client.PlayerId);
+                            bool heroMine = Me?.HeroId == hero.Id;
+                            <button class="pick-card @(heroMine ? "selected" : "") @(heroTaken ? "taken" : "")"
+                                    style="--accent:@GameCatalog.FactionColor(Me?.FactionId)"
+                                    disabled="@(!IsMyPick || heroTaken)"
+                                    @onclick="() => PickHero(hero.Id)">
+                                @if (heroTaken)
+                                {
+                                    <span class="badge err pick-flag">занято</span>
+                                }
+                                <div class="pick-head">
+                                    <span class="pick-sigil"
+                                          style="background:@GameCatalog.FactionColor(Me?.FactionId)">@hero.Name[..1]</span>
+                                    <div>
+                                        <div class="pick-name">@hero.Name</div>
+                                        <div class="pick-sub">сила @hero.Strength · скорость @hero.Speed</div>
+                                    </div>
+                                </div>
+                                <div class="pick-text">@hero.Ability</div>
+                            </button>
+                        }
+                    </div>
+
+                    @if (IsMyPick && Me is { FactionId.Length: > 0 })
+                    {
+                        <div class="action-section" style="border:none;padding:14px 0 0">
+                            <div class="action-title">Стартовая станция</div>
+                            <div class="home-picker">
+                                @foreach (var home in Catalog.HomeStations(Me.FactionId))
+                                {
+                                    <button class="home-opt @(_homeSourceId == home.SourceId ? "selected" : "")"
+                                            @onclick="() => _homeSourceId = home.SourceId">
+                                        @home.Name
+                                        <small>@(home.ProducedResource is ResourceType homeResource ? GameCatalog.ResourceName(homeResource) : "—")</small>
+                                    </button>
+                                }
+                            </div>
+                            <p class="hint" style="margin-top:9px">
+                                Фигурка героя встанет на выбранную домашнюю станцию. Подтвердите выбор героя кнопкой
+                                ниже.
+                            </p>
+                            <button class="btn block" style="margin-top:10px" disabled="@(_pickedHero is null)"
+                                    @onclick="ConfirmHero">
+                                @(_pickedHero is null ? "Сначала выберите героя" : $"Подтвердить: {Catalog.HeroName(_pickedHero)}")
+                            </button>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="wait-box">
+                        <div class="empty-mark">◉</div>
+                        <p>Все фракции и герои выбраны. Подтвердите готовность.</p>
+                        <p class="hint">Партия стартует автоматически, когда готовы все четверо.</p>
+                        <div class="wait-dots"><i></i><i></i><i></i></div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head"><span class="panel-title">Ваш состав</span></div>
+            <div class="panel-body">
+                @if (Me is { } setup)
+                {
+                    <div class="pc-stats">
+                        <span class="badge"
+                              style="border-color:@GameCatalog.FactionColor(setup.FactionId);color:@GameCatalog.FactionColor(setup.FactionId)">
+                            @Catalog.FactionName(setup.FactionId)
+                        </span>
+                        <span class="badge info">@Catalog.HeroName(setup.HeroId)</span>
+                        <span class="badge">@HomeStationLabel</span>
+                    </div>
+                    <p class="hint" style="margin-top:9px">@Catalog.Faction(setup.FactionId)?.Ability</p>
+                }
+                else
+                {
+                    <p class="hint">Вы ещё не в списке игроков.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Revision { get; set; }
+
+    protected override void OnInitialized() => Client.Changed += OnClientChanged;
+    private void OnClientChanged() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Client.Changed -= OnClientChanged;
+    
+    private string? _pickedHero;
+    private string _homeSourceId = string.Empty;
+
+    private List<LobbyPlayerInfo> Players =>
+        Client.Lobby?.Players.OrderBy(p => p.PlayerId).ToList() ?? new();
+
+    private LobbyPlayerInfo? Me => Players.FirstOrDefault(p => p.PlayerId == Client.PlayerId);
+
+    private string Stage => Client.Lobby?.SelectionStage ?? "faction";
+    private int ReadyCount => Players.Count(p => p.IsReady);
+    private bool AllReady => Players.Count == 4 && Players.All(p => p.IsReady);
+    private bool IsMyPick => Client.Lobby?.CurrentSelectionPlayerId == Client.PlayerId;
+
+    private string HomeStationLabel =>
+        string.IsNullOrEmpty(_homeSourceId)
+            ? "стартовая станция по умолчанию"
+            : Catalog.Content.Stations.FirstOrDefault(s => s.SourceId == _homeSourceId)?.Name ?? "—";
+
+    private static readonly (string Key, string Title, int Index)[] Stages =
+        [("faction", "Фракции", 0), ("hero", "Герои", 1), ("ready", "Готовность", 2)];
+
+    private static int StageIndex(string stage) => stage switch { "faction" => 0, "hero" => 1, _ => 2 };
+
+    private string SelectionTitle => Stage switch
+    {
+        "faction" => "Выбор фракции",
+        "hero" => "Выбор героя и стартовой станции",
+        _ => "Подготовка завершена"
+    };
+
+    protected override void OnParametersSet()
+    {
+        if (Me is { FactionId.Length: > 0 } && string.IsNullOrEmpty(_homeSourceId))
+            _homeSourceId = Catalog.HomeStations(Me.FactionId).FirstOrDefault()?.SourceId ?? string.Empty;
+    }
+
+    private void PickHero(string heroId) => _pickedHero = heroId;
+
+    private Task ConfirmHero() =>
+        _pickedHero is null ? Task.CompletedTask : Client.SelectHeroAsync(_pickedHero, _homeSourceId);
+
+    /// <summary>
+    /// Подсказка интерфейса по соседству территорий (Н-2). Сервер проверяет это же правило
+    /// окончательно; для Бандитов и Бауманского альянса соседи в источнике не заданы.
+    /// </summary>
+    private bool FactionAllowed(string factionId)
+    {
+        var chosen = Players.Where(p => p.FactionId.Length > 0 && p.PlayerId != Client.PlayerId)
+            .Select(p => p.FactionId).ToList();
+        if (chosen.Count == 0) return true;
+        if (factionId is "bandits" or "bauman" || chosen.Any(f => f is "bandits" or "bauman")) return true;
+        string[] neighbours = factionId switch
+        {
+            "c1905" => ["reich", "arbat"],
+            "reich" => ["c1905", "redline"],
+            "arbat" => ["c1905"],
+            "redline" => ["reich"],
+            _ => Array.Empty<string>()
+        };
+        return chosen.Any(neighbours.Contains);
+    }
+
+}

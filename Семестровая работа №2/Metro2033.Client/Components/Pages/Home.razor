@@ -1,0 +1,187 @@
+@namespace Metro2033.Client.Components
+@page "/"
+@inject GameClient Client
+@inject GameCatalog Catalog
+@inject SoundService Sound
+@implements IDisposable
+
+<div class="topbar">
+    <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="19" fill="none" stroke="#8A5A2B" stroke-width="4" />
+            <path d="M15 33 V15 l9 10 9-10 v18" fill="none" stroke="#F0A93B" stroke-width="4"
+                  stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <div class="brand-text">
+            <span class="brand-title">МЕТРО 2033</span>
+        </div>
+    </div>
+
+    <div class="topbar-spacer"></div>
+
+    <div class="status-pill @Client.StatusKind" title="@Client.StatusText">
+        <span class="status-dot"></span>
+        <span>@Client.StatusText</span>
+    </div>
+
+    @if (Client.IsConnected)
+    {
+        <span class="badge info">@Client.Nickname · #@Client.PlayerId</span>
+    }
+
+    <button class="icon-btn @(Sound.Enabled ? "on" : "off")" @onclick="ToggleSound"
+            title="@(Sound.Enabled ? "Выключить звук" : "Включить звук")">
+        @(Sound.Enabled ? "♪" : "✕")
+    </button>
+
+    @if (Client.IsConnected)
+    {
+        <button class="icon-btn" @onclick="Client.DisconnectAsync" title="Отключиться">⏻</button>
+    }
+    else if (Client.Stage == ClientStage.Offline && !string.IsNullOrWhiteSpace(Client.Nickname))
+    {
+        <button class="btn sm ghost" @onclick="Client.ReconnectAsync" disabled="@Client.IsBusy">Переподключиться</button>
+    }
+</div>
+
+@if (Client.Stage == ClientStage.Offline)
+{
+    <ConnectView />
+}
+else if (Client.Stage == ClientStage.Lobby)
+{
+    <LobbyView Revision="Client.Revision" />
+}
+else
+{
+    <GameView Revision="Client.Revision" />
+}
+
+<div class="statusbar">
+    <span><b>Сервер:</b> @Client.Host:@Client.Port</span>
+    <span class="sep"></span>
+    <span><b>Протокол:</b> v@(Metro2033.Protocol.ProtocolInfo.Version)</span>
+    <span class="sep"></span>
+    <span><b>Шифрование:</b> AES-256-GCM</span>
+    @if (Client.State is { } state)
+    {
+        <span class="sep"></span>
+        <span><b>Раунд:</b> @state.RoundNumber</span>
+        <span class="sep"></span>
+        <span><b>Фаза:</b> @GameCatalog.PhaseName(state.CurrentPhase)</span>
+        <span class="sep"></span>
+        <span><b>Снимок:</b> #@Client.Pulse.Version</span>
+    }
+    <div class="right">
+        @if (Client.PendingActions > 0)
+        {
+            <span class="badge warn">отправлено команд: @Client.PendingActions</span>
+        }
+        @if (Client.State?.IsPaused == true)
+        {
+            <span class="badge err">партия на паузе</span>
+        }
+        <span>@(Client.IsConnected ? "соединение активно" : "нет соединения")</span>
+    </div>
+</div>
+
+<div class="toasts">
+    @foreach (var toast in _toasts)
+    {
+        <div class="toast @toast.Kind">
+            <span>@(toast.Kind switch { "ok" => "✔", "err" => "✕", "warn" => "!", _ => "i" })</span>
+            <span>@toast.Text</span>
+        </div>
+    }
+</div>
+
+@code {
+    private readonly List<(int Id, string Kind, string Text)> _toasts = new();
+    private readonly CancellationTokenSource _lifetime = new();
+    private int _toastId;
+    private int _lastPulseVersion;
+    private int _renderedRevision = -1;
+
+    protected override void OnInitialized()
+    {
+        Client.Changed += OnChanged;
+        Client.Toast += OnToast;
+        _ = RenderPumpAsync(_lifetime.Token);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        _renderedRevision = Client.Revision;
+        if (firstRender) await Sound.InitAsync();
+    }
+
+    private void OnChanged() => _ = SafeRender();
+
+    private async Task SafeRender()
+    {
+        try { await InvokeAsync(() => { PlayCues(); StateHasChanged(); }); }
+        catch (Exception) { /* компонент уже уничтожен, перерисовка не нужна */ }
+    }
+
+    /// <summary>
+    /// Локальный насос: если событие перерисовки не дошло, экран всё равно
+    /// догоняет состояние за 300 мс. Сети не касается, стоит доли процента CPU.
+    /// </summary>
+    private async Task RenderPumpAsync(CancellationToken token)
+    {
+        try
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(300));
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (Client.Revision != _renderedRevision) await SafeRender();
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void OnToast(string kind, string text) => _ = InvokeAsync(async () =>
+    {
+        int id = ++_toastId;
+        _toasts.Add((id, kind, text));
+        while (_toasts.Count > 4) _toasts.RemoveAt(0);
+        if (kind == "err") Sound.Play("error");
+        StateHasChanged();
+        try
+        {
+            await Task.Delay(4600, _lifetime.Token);
+            _toasts.RemoveAll(t => t.Id == id);
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException) { }
+    });
+
+    private void PlayCues()
+    {
+        var pulse = Client.Pulse;
+        if (pulse.Version == _lastPulseVersion) return;
+        _lastPulseVersion = pulse.Version;
+        if (pulse.Finished) { Sound.Play("victory"); return; }
+        if (pulse.BattleRevealed) Sound.Play("reveal");
+        else if (pulse.BattleStarted) Sound.Play("battle");
+        if (pulse.ThreatOpened) Sound.Play("threat");
+        foreach (var capture in pulse.Captures)
+            Sound.Play(capture.OwnerPlayerId == Client.PlayerId ? "capture" : "lost");
+        if (pulse.Moves.Count > 0) Sound.Play("move");
+        if (pulse.PhaseChanged && Client.IsMyTurn) Sound.Play("turn");
+    }
+
+    private async Task ToggleSound()
+    {
+        await Sound.ToggleAsync();
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        Client.Changed -= OnChanged;
+        Client.Toast -= OnToast;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

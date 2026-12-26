@@ -1,0 +1,225 @@
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+@inject GameCatalog Catalog
+
+@if (State.CurrentPhase == GamePhase.Mobilization && Me is { } mobilizer)
+{
+    var cost = ActionRules.MobilizeCost(State, mobilizer, _strength);
+    bool affordable = ActionRules.CanAffordMobilize(State, mobilizer, _strength);
+    <div class="action-section">
+        <div class="action-title"><span class="num">II</span> Мобилизация</div>
+        <p class="action-note">
+            Содержание: армии свыше 5 стоит 1 свинья за каждую единицу. Найм: 1 свинья + 1 патрон за бойца.
+            Текущая сила — <b>@mobilizer.ArmyStrength</b>.
+        </p>
+        <div class="stepper">
+            <button class="step-btn" disabled="@(_strength <= 1)" @onclick="() => _strength--">−</button>
+            <span class="val">@_strength</span>
+            <button class="step-btn" disabled="@(_strength >= 8)" @onclick="() => _strength++">+</button>
+            <input class="slider" type="range" min="1" max="8" step="1" @bind="_strength" @bind:event="oninput" />
+        </div>
+        <div class="cost-line">
+            <span class="@(mobilizer.Pigs < cost.Upkeep + cost.Recruits ? "bad" : "")">
+                Свиньи: @(cost.Upkeep + cost.Recruits) (содержание @cost.Upkeep + найм @cost.Recruits)
+            </span>
+            <span class="@(mobilizer.Ammo < cost.Recruits ? "bad" : "")">Патроны: @cost.Recruits</span>
+            @if (cost.Conversion > 0)
+            {
+                <span class="@(mobilizer.Mushrooms < cost.Conversion ? "bad" : "")">Грибы: @cost.Conversion («Конверсия»)</span>
+            }
+        </div>
+        <button class="btn block" style="margin-top:11px" disabled="@(!affordable)"
+                @onclick="() => Client.ActionJsonAsync(GameActionTypes.Mobilize, _strength)">
+            @(affordable ? $"Мобилизовать до {_strength}" : "Не хватает ресурсов")
+        </button>
+    </div>
+}
+
+@if (State.CurrentPhase == GamePhase.ArmyActions && Me is { } attacker)
+{
+    <div class="action-section">
+        <div class="action-title"><span class="num">III</span> Атака армией</div>
+        <p class="action-note">
+            Армия бьёт с ваших станций через нейтральные Полис и Ганзу — не более одного кольцевого перегона.
+            Сила армии: <b>@attacker.ArmyStrength</b>@(attacker.ArmyCanAttackAnyStationThisRound ? " · свойство задания снимает соседство" : "").
+        </p>
+        <div class="action-row">
+            <button class="btn @(Context.Mode == BoardMode.AttackArmy ? "info" : "ghost") sm" @onclick="() => Toggle(BoardMode.AttackArmy)">
+                Цель-станция
+            </button>
+            <button class="btn @(Context.Mode == BoardMode.AttackHero ? "info" : "ghost") sm" @onclick="() => Toggle(BoardMode.AttackHero)">
+                Цель-герой
+            </button>
+        </div>
+
+        @if (Context.Mode == BoardMode.AttackArmy)
+        {
+            <div class="action-list" style="margin-top:10px">
+                @foreach (int id in ArmyTargets)
+                {
+                    var target = Catalog.Station(State, id)!;
+                    var owner = Catalog.Player(State, target.OwnerPlayerId);
+                    <button class="target-btn" @onclick="() => Select(id)">
+                        <span class="dot" style="background:@(owner is null ? "#46586A" : GameCatalog.FactionColor(owner.FactionId))"></span>
+                        <span class="nm">@target.Name</span>
+                        <span class="meta">@Estimate(target, owner)</span>
+                    </button>
+                }
+                @if (ArmyTargets.Count == 0)
+                {
+                    <p class="hint">Досягаемых целей нет — добудьте ресурсы или завершите ход.</p>
+                }
+            </div>
+
+            @if (Context.Selected is int stationId && Catalog.Station(State, stationId) is { } chosen)
+            {
+                bool pact = ActionRules.NeedsPactPayment(State, chosen, ViewerId);
+                bool neutral = chosen.OwnerPlayerId is null;
+                <div class="action-row" style="margin-top:10px">
+                    <select class="select" @bind="Context.DefenseMode">
+                        <option value="army">Ответ армии</option>
+                        <option value="hero">Ответ героя (если он там)</option>
+                    </select>
+                    @if (pact)
+                    {
+                        <select class="select" @bind="Context.Payment">
+                            @foreach (var resource in Resources)
+                            {
+                                <option value="@resource">Пакт: @GameCatalog.ResourceName(resource)</option>
+                            }
+                        </select>
+                    }
+                </div>
+                @if (neutral && Catalog.HasEquipment(attacker, "grenade"))
+                {
+                    <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px">
+                        <input type="checkbox" @bind="Context.UseGrenade" /> Граната: +3 к силе атаки (карта сбрасывается)
+                    </label>
+                }
+                <button class="btn block danger" style="margin-top:10px" disabled="@(!CanAttack(chosen))"
+                        @onclick="() => Attack(chosen.StationId)">
+                    Атаковать «@chosen.Name»
+                </button>
+                @if (pact && attacker.Pigs + attacker.Mushrooms + attacker.Ammo == 0)
+                {
+                    <p class="hint err" style="margin-top:8px">«Пакт о ненападении» требует 1 ресурс — атака недоступна.</p>
+                }
+            }
+        }
+        else if (Context.Mode == BoardMode.AttackHero)
+        {
+            <div class="action-list" style="margin-top:10px">
+                @foreach (var enemy in HeroTargets)
+                {
+                    <button class="target-btn" @onclick="() => AttackHero(enemy.PlayerId)">
+                        <span class="dot" style="background:@GameCatalog.FactionColor(enemy.FactionId)"></span>
+                        <span class="nm">@enemy.Hero.HeroName · @enemy.Nickname</span>
+                        <span class="meta">сила @Catalog.HeroStrength(enemy)</span>
+                    </button>
+                }
+                @if (HeroTargets.Count == 0)
+                {
+                    <p class="hint">Вражеских героев в досягаемости нет.</p>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="action-section">
+        <div class="action-title">Добыча ресурсов</div>
+        <p class="action-note">Вместо атаки армия добывает один ресурс из общего резерва.</p>
+        <div class="action-row">
+            @foreach (var resource in Resources)
+            {
+                <button class="btn ghost sm" disabled="@(ActionRules.Supply(State, resource) == 0)"
+                        @onclick="() => Client.ActionTextAsync(GameActionTypes.GatherResource, resource.ToString())">
+                    <span class="res-dot" style="background:@GameCatalog.ResourceColor(resource)">@GameCatalog.ResourceShort(resource)</span>
+                    @GameCatalog.ResourceName(resource) (@ActionRules.Supply(State, resource))
+                </button>
+            }
+        </div>
+        <button class="btn ghost block" style="margin-top:10px"
+                @onclick="() => Client.ActionAsync(GameActionTypes.EndArmyPhase)">Пропустить ход армии</button>
+    </div>
+}
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+    [Parameter] public ActionContext Context { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private int _strength = 5;
+    private bool _strengthInitialized;
+    private static readonly ResourceType[] Resources = [ResourceType.Pigs, ResourceType.Mushrooms, ResourceType.Ammo];
+
+    private PlayerGameState? Me => Catalog.Player(State, ViewerId);
+
+    private IReadOnlyList<int> ArmyTargets => ActionRules.ArmyTargets(State, ViewerId);
+    
+    private List<PlayerGameState> HeroTargets => State.Players
+        .Where(p => p.PlayerId != ViewerId)
+        .Where(p =>
+        {
+            var station = Catalog.Station(State, p.Hero.CurrentStationId);
+            return station is not null && station.IsInPlay && station.Type != StationType.Hansa &&
+                   !Catalog.IsOwnFactionStation(p, station) &&
+                   Catalog.Map.CanArmyAttackHero(State, ViewerId, station.StationId);
+        })
+        .ToList();
+
+    protected override void OnParametersSet()
+    {
+        if (_strengthInitialized || Me is null) return;
+        _strengthInitialized = true;
+        _strength = Math.Clamp(Me.ArmyStrength, 1, 8);
+    }
+
+    private string Estimate(Station target, PlayerGameState? owner) => target.Type switch
+    {
+        StationType.Polis => owner is null ? (Me?.FactionId == "arbat" ? "6" : "7") : $"{owner.ArmyStrength}",
+        _ => owner is null ? "угроза ?" : $"{owner.ArmyStrength}"
+    };
+
+    private bool CanAttack(Station target) =>
+        Me is not null && (!ActionRules.NeedsPactPayment(State, target, ViewerId) ||
+                           Me.Pigs + Me.Mushrooms + Me.Ammo >= 1);
+
+    private async Task Toggle(BoardMode mode)
+    {
+        Context.Mode = Context.Mode == mode ? BoardMode.None : mode;
+        Context.Selected = null;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task Select(int stationId)
+    {
+        Context.Selected = stationId;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task Attack(int stationId)
+    {
+        await Client.ActionJsonAsync(GameActionTypes.AttackStation, new
+        {
+            StationId = stationId,
+            Mode = "army",
+            Defense = Context.DefenseMode,
+            PaymentResource = Context.Payment,
+            Context.UseGrenade
+        });
+        Context.Reset();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task AttackHero(int targetPlayerId)
+    {
+        await Client.ActionJsonAsync(GameActionTypes.AttackHero, new
+        {
+            TargetPlayerId = targetPlayerId,
+            PaymentResource = Context.Payment
+        });
+        Context.Reset();
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,73 @@
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+@inject GameCatalog Catalog
+@implements IDisposable
+
+@if (Client.State is not { } state)
+{
+    <div class="empty-state">
+        <div class="empty-mark">◍</div>
+        <h1>Партия запускается</h1>
+        <p>Ждём первый снимок состояния от сервера.</p>
+        <div class="wait-dots"><i></i><i></i><i></i></div>
+    </div>
+}
+else
+{
+    <HudBar State="state" ViewerId="Client.PlayerId" />
+
+    <div class="tabbar">
+        <button class="tab @(_tab == "players" ? "active" : "")" @onclick='() => _tab = "players"'>Игроки</button>
+        <button class="tab @(_tab == "board" ? "active" : "")" @onclick='() => _tab = "board"'>Поле</button>
+        <button class="tab @(_tab == "actions" ? "active" : "")" @onclick='() => _tab = "actions"'>
+            Команды @(ActionRules.HasEventDecision(state, Client.PlayerId) || state.CurrentPlayerId == Client.PlayerId ? "•" : "")
+        </button>
+    </div>
+
+    <div class="game-grid">
+        <div class="col players @(_tab == "players" ? "tab-on" : "")">
+            <PlayersPanel State="state" ViewerId="Client.PlayerId" />
+        </div>
+
+        <div class="col board @(_tab != "board" ? "tab-off" : "")">
+            <BoardView State="state" ViewerId="Client.PlayerId" Revision="Revision" Pulse="Client.Pulse"
+                       Mode="Context.Mode" SelectedStationId="Context.Selected"
+                       OnStationClick="OnStationClick" />
+            <EventLog State="state" Pulse="Client.Pulse" ViewerId="Client.PlayerId" />
+        </div>
+
+        <div class="col actions @(_tab == "actions" ? "tab-on" : "")">
+            <ActionPanel @ref="_actions" State="state" ViewerId="Client.PlayerId"
+                         Context="Context" OnChanged="Refresh" />
+        </div>
+    </div>
+
+    <BattleOverlay State="state" ViewerId="Client.PlayerId" />
+    <VictoryOverlay State="state" ViewerId="Client.PlayerId" />
+}
+
+@code {
+    [Parameter] public int Revision { get; set; }
+    
+    private readonly ActionContext Context = new();
+    private ActionPanel? _actions;
+    private string _tab = "board";
+
+    protected override void OnInitialized() => Client.Changed += OnChanged;
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    private Task Refresh()
+    {
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private async Task OnStationClick(int stationId)
+    {
+        if (_actions is not null) await _actions.HandleStationClick(stationId);
+        StateHasChanged();
+    }
+
+    public void Dispose() => Client.Changed -= OnChanged;
+}

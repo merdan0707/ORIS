@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Data\metro2033_seed.json">
+            <LogicalName>Metro2033.Game.Data.metro2033_seed.json</LogicalName>
+        </EmbeddedResource>
+        <EmbeddedResource Include="Data\metro2033_stations.json">
+            <LogicalName>Metro2033.Game.Data.metro2033_stations.json</LogicalName>
+        </EmbeddedResource>
+    </ItemGroup>
+</Project>

@@ -1,0 +1,367 @@
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+@inject GameCatalog Catalog
+
+@if (Me is { } me)
+{
+    var here = Catalog.Station(State, me.Hero.CurrentStationId);
+    bool trading = here is not null && Catalog.CanTradeHere(me, here);
+    int pigSurcharge = State.ActiveLawId == "inflation" ? 1 : 0;
+    bool canPayCard = me.Ammo >= 1 && me.Mushrooms >= 1 && me.Pigs >= pigSurcharge;
+
+    <div class="action-section">
+        <div class="action-title"><span class="num">IV</span> Герой @me.Hero.HeroName</div>
+        <p class="action-note">
+            Станция: <b>@here?.Name</b> · скорость @Catalog.EffectiveSpeed(me) · сила @Catalog.HeroStrength(me)
+            @if (me.Hero.IsWounded) { <text> · ранен</text> }
+        </p>
+
+        @if (!me.Hero.HasMoved && !me.Hero.ActionUsed)
+        {
+            var routes = ActionRules.HeroRoutes(State, ViewerId, Catalog.EffectiveSpeed(me));
+            <div class="action-row">
+                <button class="btn @(Context.Mode == BoardMode.Move ? "success" : "ghost") block" @onclick="ToggleMove">
+                    @(Context.Mode == BoardMode.Move
+                        ? $"Кликните станцию: доступно {routes.Count}"
+                        : $"Переместить героя (доступно {routes.Count} станций)")
+                </button>
+            </div>
+            @if (me.Hero.HeroId == "hunter" && me.Hero.IsWounded)
+            {
+                <p class="hint" style="margin-top:8px">Хантер после ранения может встать на любую станцию своей фракции.</p>
+            }
+        }
+        else if (me.Hero.HasMoved)
+        {
+            <p class="hint">Движение использовано. Выберите действие или завершите ход.</p>
+        }
+    </div>
+
+    @if (me.Hero.IsBuyingEquipment || (trading && !me.Hero.ActionUsed))
+    {
+        <div class="action-section">
+            <div class="action-title">Рынок Ганзы</div>
+            <p class="action-note">
+                Карта стоит 1 патрон + 1 гриб@(pigSurcharge > 0 ? " + 1 свинья («Инфляция»)" : "").
+                Лимит снаряжения: @Catalog.EquipmentLimit(State, me), у вас @me.EquipmentCardIds.Count.
+            </p>
+            <div class="action-list">
+                @foreach (string cardId in State.EquipmentMarket.CardIds)
+                {
+                    var card = Catalog.Equipment(cardId);
+                    <button class="card-tile" disabled="@(!canPayCard || me.Hero.ActionUsed)" @onclick="() => Buy(cardId)">
+                        <div class="cn">@card?.Name</div>
+                        <div class="cd">@card?.PropertyDescription</div>
+                        <div class="cs">
+                            @if (card is not null && card.Strength != 0) { <span class="stat-chip">сила @(card.Strength > 0 ? "+" : "")@card.Strength</span> }
+                            @if (card is not null && card.Speed != 0) { <span class="stat-chip">скорость @(card.Speed > 0 ? "+" : "")@card.Speed</span> }
+                            @if (card?.OneShot == true) { <span class="stat-chip">одноразовая</span> }
+                        </div>
+                    </button>
+                }
+            </div>
+            @if (me.EquipmentCardIds.Count >= Catalog.EquipmentLimit(State, me))
+            {
+                <select class="select" style="margin-top:9px" @bind="_discard">
+                    <option value="">— сбросить свою карту (лимит) —</option>
+                    @foreach (string owned in me.EquipmentCardIds)
+                    {
+                        <option value="@owned">@Catalog.Equipment(owned)?.Name</option>
+                    }
+                </select>
+            }
+            <div class="action-row" style="margin-top:10px">
+                <button class="btn ghost sm"
+                        disabled="@(me.MarketRefreshedThisRound || me.Hero.IsBuyingEquipment || me.Ammo < 1 || me.Hero.ActionUsed)"
+                        @onclick="() => Client.ActionAsync(GameActionTypes.RefreshMarket)">Обновить рынок (1 патрон)</button>
+                @if (me.Hero.IsBuyingEquipment)
+                {
+                    <button class="btn success sm" @onclick="() => Client.ActionAsync(GameActionTypes.FinishEquipmentPurchase)">Завершить покупку</button>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!me.Hero.IsBuyingEquipment)
+    {
+        <div class="action-section">
+            <div class="action-title">Задания</div>
+            @if (me.Missions.PendingCardIds.Count > 0)
+            {
+                <p class="action-note">Оставьте одну карту, вторая уйдёт в сброс.</p>
+                <div class="action-list">
+                    @foreach (string cardId in me.Missions.PendingCardIds)
+                    {
+                        var mission = Catalog.Mission(cardId);
+                        <button class="card-tile" @onclick="() => Client.ActionTextAsync(GameActionTypes.ChooseQuest, cardId)">
+                            <div class="cn">@mission?.Name <span class="stat-chip">+@mission?.VictoryPoints ОП</span></div>
+                            <div class="cd">@mission?.ConditionDescription</div>
+                            <div class="cd">Свойство: @mission?.AbilityDescription</div>
+                        </button>
+                    }
+                </div>
+            }
+            else
+            {
+                <button class="btn ghost block"
+                        disabled="@(!trading || me.HasQuestThisRound || !canPayCard || me.Hero.ActionUsed)"
+                        @onclick="() => Client.ActionAsync(GameActionTypes.DrawQuests)">
+                    Взять 2 карты задания (1 патрон + 1 гриб)
+                </button>
+                @if (!trading) { <p class="hint" style="margin-top:7px">Задания берутся на станции Ганзы@(me.Hero.HeroId == "khan" ? " или своей фракции" : "").</p> }
+                @if (me.HasQuestThisRound) { <p class="hint" style="margin-top:7px">В этом раунде задание уже получено.</p> }
+            }
+
+            @foreach (string cardId in me.Missions.ActiveMissionCardIds.Concat(me.Missions.CompletedMissionCardIds))
+            {
+                var mission = Catalog.Mission(cardId);
+                bool completed = me.Missions.CompletedMissionCardIds.Contains(cardId);
+                bool usedThisRound = me.Missions.LastAbilityUsedRoundByCardId.TryGetValue(cardId, out int round) && round == State.RoundNumber;
+                <div class="card-tile @(completed ? "done" : "owned")" style="cursor:default;margin-top:8px">
+                    <div class="cn">
+                        @mission?.Name
+                        <span class="badge @(completed ? "rad" : "ok")">@(completed ? "выполнено" : "активно")</span>
+                    </div>
+                    <div class="cd">@mission?.ConditionDescription</div>
+                    <div class="cd">Свойство: @mission?.AbilityDescription</div>
+                    <div class="action-row" style="margin-top:8px">
+                        <button class="btn sm ghost"
+                                disabled="@(completed && (me.Ammo < 1 || usedThisRound))"
+                                @onclick="() => BeginAbility(cardId)">
+                            @(completed ? "Свойство за 1 патрон" : "Сбросить ради свойства")
+                        </button>
+                    </div>
+                    @if (_abilityCardId == cardId)
+                    {
+                        <div style="margin-top:9px">
+                            @if (GameCatalog.IsTeleport(mission!.BaseCardId))
+                            {
+                                <button class="btn sm @(Context.Mode == BoardMode.Teleport ? "info" : "ghost") block" @onclick="ToggleTeleport">
+                                    @(Context.Mode == BoardMode.Teleport ? "Кликните станцию на поле" : "Выбрать станцию на поле")
+                                </button>
+                                <button class="btn sm success block" style="margin-top:7px" disabled="@(Context.Selected is null)"
+                                        @onclick="() => UseAbility(cardId, 0, Context.Selected ?? 0)">Переместиться</button>
+                            }
+                            else if (GameCatalog.IsAttackPermission(mission.BaseCardId))
+                            {
+                                <button class="btn sm success block" @onclick="() => UseAbility(cardId, 0, 0)">
+                                    Разрешить армии атаку любой станции
+                                </button>
+                            }
+                            else
+                            {
+                                <select class="select" @bind="_abilityTarget">
+                                    <option value="0">— цель —</option>
+                                    @foreach (var player in State.Players)
+                                    {
+                                        <option value="@player.PlayerId">@player.Nickname @(player.PlayerId == ViewerId ? "(вы)" : "")</option>
+                                    }
+                                </select>
+                                <button class="btn sm success block" style="margin-top:7px" disabled="@(_abilityTarget == 0)"
+                                        @onclick="() => UseAbility(cardId, _abilityTarget, 0)">Применить свойство</button>
+                            }
+                            <button class="btn sm ghost block" style="margin-top:7px" @onclick="() => _abilityCardId = null">Отмена</button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="action-section">
+            <div class="action-title">Прочие действия героя</div>
+            <div class="action-list">
+                @if (trading)
+                {
+                    <div class="action-row">
+                        <select class="select" @bind="_exchangeFrom">
+                            @foreach (var resource in Resources) { <option value="@resource">Отдать: @GameCatalog.ResourceName(resource)</option> }
+                        </select>
+                        <select class="select" @bind="_exchangeTo">
+                            @foreach (var resource in Resources) { <option value="@resource">Получить: @GameCatalog.ResourceName(resource)</option> }
+                        </select>
+                    </div>
+                    <div class="stepper" style="margin-top:8px">
+                        <button class="step-btn" disabled="@(_exchangeAmount <= 1)" @onclick="() => _exchangeAmount--">−</button>
+                        <span class="val">@_exchangeAmount</span>
+                        <button class="step-btn" disabled="@(_exchangeAmount >= 9)" @onclick="() => _exchangeAmount++">+</button>
+                        <button class="btn sm" style="flex:1"
+                                disabled="@(_exchangeFrom == _exchangeTo || me.Hero.ActionUsed || Holding(me, _exchangeFrom) < _exchangeAmount || ActionRules.Supply(State, _exchangeTo) < _exchangeAmount)"
+                                @onclick="Exchange">Обменять</button>
+                    </div>
+                }
+
+                @if (here is not null && here.OwnerPlayerId is null && here.Type is not StationType.Hansa and not StationType.Abandoned)
+                {
+                    <button class="btn ghost block" disabled="@(me.Hero.ActionUsed || me.Scout.IsAvailable)"
+                            @onclick="() => Client.ActionAsync(GameActionTypes.Scout)">Разведать верхнюю карту угроз</button>
+                }
+
+                @if (me.Hero.HeroId == "sasha" && here is not null &&
+                     (here.Type == StationType.Hansa || Catalog.IsOwnFactionStation(me, here)))
+                {
+                    <div class="action-row">
+                        @foreach (var resource in Resources)
+                        {
+                            <button class="btn ghost sm" disabled="@(me.Hero.ActionUsed || ActionRules.Supply(State, resource) == 0)"
+                                    @onclick="() => Client.ActionTextAsync(GameActionTypes.SashaProduce, resource.ToString())">
+                                Саша: @GameCatalog.ResourceName(resource)
+                            </button>
+                        }
+                    </div>
+                }
+
+                @if (here is not null && here.OwnerPlayerId is int ownerId && ownerId != ViewerId && Catalog.HasEquipment(me, "explosive"))
+                {
+                    <button class="btn danger block" disabled="@me.Hero.ActionUsed"
+                            @onclick="() => Client.ActionAsync(GameActionTypes.UseExplosive)">Взрывчатка: −2 армии владельца</button>
+                }
+
+                @if (here is not null && here.Type is not StationType.Hansa and not StationType.Abandoned &&
+                     here.OwnerPlayerId != ViewerId)
+                {
+                    bool pact = ActionRules.NeedsPactPayment(State, here, ViewerId);
+                    @if (pact)
+                    {
+                        <select class="select" @bind="Context.Payment">
+                            @foreach (var resource in Resources) { <option value="@resource">Пакт: @GameCatalog.ResourceName(resource)</option> }
+                        </select>
+                    }
+                    <button class="btn danger block" disabled="@(me.Hero.ActionUsed || (pact && me.Pigs + me.Mushrooms + me.Ammo == 0))"
+                            @onclick="AttackStation">Атаковать станцию героем</button>
+                }
+
+                @foreach (var enemy in State.Players.Where(p => p.PlayerId != ViewerId && p.Hero.CurrentStationId == me.Hero.CurrentStationId))
+                {
+                    var enemyStation = Catalog.Station(State, enemy.Hero.CurrentStationId);
+                    @if (enemyStation is not null && enemyStation.Type != StationType.Hansa && !Catalog.IsOwnFactionStation(enemy, enemyStation))
+                    {
+                        <button class="btn danger block" disabled="@me.Hero.ActionUsed"
+                                @onclick="() => Client.ActionJsonAsync(GameActionTypes.AttackHero, new { TargetPlayerId = enemy.PlayerId, PaymentResource = Context.Payment })">
+                            Атаковать героя @enemy.Hero.HeroName (сила @Catalog.HeroStrength(enemy))
+                        </button>
+                    }
+                }
+            </div>
+
+            <button class="btn block" style="margin-top:11px"
+                    @onclick="() => Client.ActionAsync(GameActionTypes.EndHeroTurn)">Завершить ход героя</button>
+        </div>
+    }
+
+    @if (me.EquipmentCardIds.Count > 0)
+    {
+        <div class="action-section">
+            <div class="action-title">Снаряжение</div>
+            <div class="pc-tags">
+                @foreach (string cardId in me.EquipmentCardIds)
+                {
+                    <span class="badge info" title="@Catalog.Equipment(cardId)?.PropertyDescription">@Catalog.Equipment(cardId)?.Name</span>
+                }
+            </div>
+        </div>
+    }
+
+    @if (me.Scout.IsAvailable)
+    {
+        <div class="action-section">
+            <div class="action-title">Разведанная угроза</div>
+            <div class="card-tile" style="cursor:default">
+                <div class="cn">@Catalog.Threat(me.Scout.ThreatCardId, State.CurrentStage)?.Name</div>
+                <div class="cd">
+                    Сила @Catalog.Threat(me.Scout.ThreatCardId, State.CurrentStage)?.Strength ·
+                    сработает в раунде @(me.Scout.ScoutedRound + 1)
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+    [Parameter] public ActionContext Context { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private string _discard = string.Empty;
+    private string? _abilityCardId;
+    private int _abilityTarget;
+    private ResourceType _exchangeFrom = ResourceType.Pigs;
+    private ResourceType _exchangeTo = ResourceType.Ammo;
+    private int _exchangeAmount = 1;
+
+    private static readonly ResourceType[] Resources = [ResourceType.Pigs, ResourceType.Mushrooms, ResourceType.Ammo];
+    private PlayerGameState? Me => Catalog.Player(State, ViewerId);
+
+    private static int Holding(PlayerGameState player, ResourceType resource) => resource switch
+    {
+        ResourceType.Pigs => player.Pigs,
+        ResourceType.Mushrooms => player.Mushrooms,
+        _ => player.Ammo
+    };
+
+    private async Task ToggleMove()
+    {
+        Context.Mode = Context.Mode == BoardMode.Move ? BoardMode.None : BoardMode.Move;
+        Context.Selected = null;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task ToggleTeleport()
+    {
+        Context.Mode = Context.Mode == BoardMode.Teleport ? BoardMode.None : BoardMode.Teleport;
+        Context.Selected = null;
+        await OnChanged.InvokeAsync();
+    }
+
+    private void BeginAbility(string cardId)
+    {
+        _abilityCardId = _abilityCardId == cardId ? null : cardId;
+        _abilityTarget = 0;
+    }
+
+    private async Task UseAbility(string cardId, int targetPlayerId, int targetStationId)
+    {
+        await Client.ActionJsonAsync(GameActionTypes.UseMissionAbility, new
+        {
+            CardId = cardId,
+            TargetPlayerId = targetPlayerId,
+            TargetStationId = targetStationId
+        });
+        _abilityCardId = null;
+        Context.Reset();
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task Buy(string cardId)
+    {
+        await Client.ActionJsonAsync(GameActionTypes.BuyEquipment, new
+        {
+            CardId = cardId,
+            DiscardCardId = string.IsNullOrEmpty(_discard) ? null : _discard
+        });
+        _discard = string.Empty;
+        await OnChanged.InvokeAsync();
+    }
+
+    private Task Exchange() => Client.ActionJsonAsync(GameActionTypes.ExchangeResources, new
+    {
+        From = _exchangeFrom.ToString(),
+        To = _exchangeTo.ToString(),
+        Amount = _exchangeAmount
+    });
+
+    private async Task AttackStation()
+    {
+        if (Me is null) return;
+        await Client.ActionJsonAsync(GameActionTypes.AttackStation, new
+        {
+            StationId = Me.Hero.CurrentStationId,
+            Mode = "hero",
+            Defense = "army",
+            PaymentResource = Context.Payment,
+            UseGrenade = false
+        });
+        Context.Reset();
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -1,0 +1,93 @@
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+@inject GameCatalog Catalog
+
+@if (State.IsFinished && Catalog.Player(State, State.WinnerPlayerId) is { } winner)
+{
+    bool byPolis = winner.PolisStationsControlled == 4;
+    @if (_collapsed)
+    {
+        <div class="panel" style="position:fixed;right:18px;bottom:46px;z-index:70;padding:13px 16px;display:flex;gap:12px;align-items:center">
+            <span class="badge rad">партия завершена</span>
+            <span>Победитель: <b style="color:@GameCatalog.FactionColor(winner.FactionId)">@winner.Nickname</b></span>
+            <button class="btn sm ghost" @onclick="() => _collapsed = false">Итоги</button>
+            <button class="btn sm rad" @onclick="Client.RestartGameAsync">Реванш</button>
+        </div>
+    }
+    else
+    {
+        <div class="overlay">
+            <div class="panel victory-modal">
+                <div class="victory-rays"></div>
+                <div class="confetti">
+                    @foreach (var piece in _confetti)
+                    {
+                        <i style="left:@piece.Left%;background:@piece.Color;animation-duration:@piece.Duration;animation-delay:@piece.Delay"></i>
+                    }
+                </div>
+                <div class="victory-body">
+                    <div class="victory-kicker">Туннели принадлежат победителю</div>
+                    <div class="victory-name" style="color:@GameCatalog.FactionColor(winner.FactionId)">@winner.Nickname</div>
+                    <div class="victory-reason">
+                        @winner.FactionName · @(byPolis ? "полный контроль Полиса (4 станции)" : $"{winner.VictoryPoints} очков победы из {winner.VictoryPointTarget}")
+                    </div>
+                    <div class="victory-stats">
+                        <div class="fact"><b>@State.RoundNumber</b><span>раундов</span></div>
+                        <div class="fact"><b>@winner.VictoryPoints</b><span>очков победы</span></div>
+                        <div class="fact"><b>@State.Stations.Count(s => s.OwnerPlayerId == winner.PlayerId)</b><span>станций</span></div>
+                        <div class="fact"><b>@winner.Missions.CompletedMissionCardIds.Count</b><span>заданий</span></div>
+                    </div>
+
+                    <div class="panel" style="width:100%;margin-top:6px">
+                        <div class="panel-head"><span class="panel-title">Итоговая таблица</span></div>
+                        <div class="panel-body" style="display:flex;flex-direction:column;gap:7px">
+                            @foreach (var player in State.Players.OrderByDescending(p => p.VictoryPoints))
+                            {
+                                <div class="roster-card @(player.PlayerId == winner.PlayerId ? "me" : "")">
+                                    <div class="roster-avatar" style="background:@GameCatalog.FactionColor(player.FactionId)">
+                                        @(player.Nickname.Length > 0 ? player.Nickname[..1].ToUpperInvariant() : "?")
+                                    </div>
+                                    <div class="roster-main">
+                                        <div class="roster-name">@player.Nickname</div>
+                                        <div class="roster-mail">@player.Email</div>
+                                        <div class="roster-meta">
+                                            @player.FactionName · станций @State.Stations.Count(s => s.OwnerPlayerId == player.PlayerId) ·
+                                            Полис @player.PolisStationsControlled · заданий @player.Missions.CompletedMissionCardIds.Count
+                                        </div>
+                                    </div>
+                                    <div class="roster-side"><span class="badge @(player.PlayerId == winner.PlayerId ? "ok" : "")">@player.VictoryPoints ОП</span></div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="action-row" style="width:100%;margin-top:8px">
+                        <button class="btn ghost" style="flex:1" @onclick="() => _collapsed = true">Осмотреть поле</button>
+                        <button class="btn rad" style="flex:1" @onclick="Client.RestartGameAsync">Реванш</button>
+                    </div>
+                    <p class="hint">Реванш сохраняет подключения, фракции и героев — достаточно снова подтвердить готовность.</p>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+
+    private bool _collapsed;
+    private readonly List<(string Left, string Color, string Duration, string Delay)> _confetti = new();
+
+    protected override void OnInitialized()
+    {
+        var random = new Random(2033);
+        string[] palette = ["#F0A93B", "#FFCB7E", "#57E39B", "#4EA8FF", "#A97BFF", "#E24B36", "#F2C230"];
+        for (int i = 0; i < 48; i++)
+            _confetti.Add((
+                random.Next(0, 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                palette[random.Next(palette.Length)],
+                $"{2.6 + random.NextDouble() * 2.4:0.##}s".Replace(',', '.'),
+                $"{random.NextDouble() * 2.2:0.##}s".Replace(',', '.')));
+    }
+}

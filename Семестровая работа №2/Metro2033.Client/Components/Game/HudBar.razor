@@ -1,0 +1,104 @@
+@namespace Metro2033.Client.Components
+@inject GameCatalog Catalog
+
+<div class="game-hud">
+    <div class="hud-round">
+        <div class="round-dial">
+            <svg viewBox="0 0 62 62">
+                <circle cx="31" cy="31" r="27" fill="none" stroke="#223039" stroke-width="5" />
+                <circle cx="31" cy="31" r="27" fill="none" stroke="#F0A93B" stroke-width="5" stroke-linecap="round"
+                        stroke-dasharray="@Dash" />
+            </svg>
+            <span class="num">@State.RoundNumber</span>
+        </div>
+        <div class="round-meta">
+            <div class="lbl">Раунд</div>
+            <div class="val">@(State.CurrentStage == GameStage.First ? "Первый этап" : "Второй этап")</div>
+            <div class="lbl" style="margin-top:4px">
+                @(State.RoundTrackIndex == 0 ? "стартовое деление" : $"деление {State.RoundTrackIndex}")
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:7px;min-width:0">
+        <div class="track">
+            @foreach (var cell in Catalog.Track)
+            {
+                <div class="track-cell @(State.RoundTrackIndex == cell.Index ? "now" : "")"
+                     title="Деление @cell.Index: @CellTitle(cell)">
+                    <div class="idx">@cell.Index</div>
+                    <div class="marks">
+                        @foreach (string resource in cell.Resources)
+                        {
+                            <span class="mk" style="background:@GameCatalog.ResourceColor(GameCatalog.ParseResource(resource))"></span>
+                        }
+                        @if (cell.Threat) { <span class="mk" style="background:#E24B36"></span> }
+                        @if (cell.Law) { <span class="mk" style="background:#A97BFF"></span> }
+                    </div>
+                </div>
+            }
+        </div>
+        <div class="phases">
+            @foreach (var (phase, index) in Phases)
+            {
+                <div class="phase @(State.CurrentPhase == phase ? "active" : CurrentIndex > index ? "past" : "")">
+                    <span class="rn">@GameCatalog.PhaseShort(phase)</span>
+                    <span class="nm">@GameCatalog.PhaseName(phase)</span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="hud-right">
+        @if (State.IsRoundThreatPending)
+        {
+            <span class="badge err">угроза из туннелей</span>
+        }
+        @if (Catalog.Law(State.ActiveLawId) is { } law)
+        {
+            <div class="law-card" title="@law.Text">
+                <div class="lbl">Действующий закон</div>
+                <div class="nm">@law.Name</div>
+                <div class="tx">@law.Text</div>
+            </div>
+        }
+        else
+        {
+            <div class="law-card none">
+                <div class="lbl">Закон</div>
+                <div class="nm">не принят</div>
+            </div>
+        }
+        <div class="token-first">
+            <span class="disc" style="background:@GameCatalog.FactionColor(First?.FactionId)">@(First?.Nickname.Length > 0 ? First.Nickname[..1].ToUpperInvariant() : "?")</span>
+            <span class="tx">первый игрок<b>@(First?.Nickname ?? "—")</b></span>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public GameState State { get; set; } = null!;
+    [Parameter] public int ViewerId { get; set; }
+
+    private static readonly (GamePhase Phase, int Index)[] Phases =
+    [
+        (GamePhase.Events, 0), (GamePhase.Mobilization, 1), (GamePhase.ArmyActions, 2),
+        (GamePhase.HeroActions, 3), (GamePhase.RoundEnd, 4)
+    ];
+
+    private PlayerGameState? First => Catalog.Player(State, State.FirstPlayerId);
+    private int CurrentIndex => Phases.FirstOrDefault(p => p.Phase == State.CurrentPhase).Index;
+
+    private const double Circumference = 2 * Math.PI * 27;
+    private string Dash => string.Create(System.Globalization.CultureInfo.InvariantCulture,
+        $"{Circumference * State.RoundTrackIndex / 9.0:0.##} {Circumference:0.##}");
+
+    private static string CellTitle(RoundCellData cell)
+    {
+        var parts = new List<string>();
+        if (cell.Resources.Count > 0) parts.Add("ресурсы: " + string.Join(", ", cell.Resources.Select(r => GameCatalog.ResourceName(GameCatalog.ParseResource(r)))));
+        if (cell.Threat) parts.Add("угроза");
+        if (cell.Law) parts.Add("голосование по закону");
+        return parts.Count == 0 ? "пусто" : string.Join("; ", parts);
+    }
+}

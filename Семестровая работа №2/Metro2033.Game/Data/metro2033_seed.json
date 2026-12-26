@@ -1,0 +1,1094 @@
+{
+  "meta": {
+    "game": "Метро 2033, 2-е издание (Hobby World, 2011)",
+    "language": "ru",
+    "sources": [
+      "Фото карт из seed.zip (проверены все типы карт)",
+      "Правила игры (PDF, hobbygames.ru)",
+      "metro.fandom.com/ru — Метро 2033 (настольная игра, 2-е издание)",
+      "blog.ookamikun.com — конспект правил 2012",
+      "чтение иконок с фрагментов поля из PDF"
+    ],
+    "excluded": "Карты 1-го издания (7.jpg, 8.jpg: «Заражённая пища», Мотовоз 2/1/1, Хантер скорость 4, Саша «найдите нож») в данные не включены.",
+    "legend": {
+      "confidence": {
+        "high": "текст источника совпадает с правилами/несколькими источниками",
+        "medium": "считано с картинки или один источник",
+        "low": "не удалось прочитать/угадано"
+      }
+    }
+  },
+  "constants": {
+    "players": "2-6",
+    "victory_points_to_win": 10,
+    "polis_stations_to_win": 4,
+    "start_victory_points": 3,
+    "start_army_strength": 2,
+    "max_army_strength": 8,
+    "min_army_strength": 1,
+    "min_stations": 3,
+    "army_upkeep_pigs": {
+      "<=5": 0,
+      "6": 1,
+      "7": 2,
+      "8": 3
+    },
+    "recruit_cost_per_strength": {
+      "ammo": 1,
+      "pig": 1
+    },
+    "capture_cost": {
+      "neutral": {
+        "mushroom": 1,
+        "pig": 1
+      },
+      "taken_from_player": {
+        "mushroom": 1
+      }
+    },
+    "equipment_cost": {
+      "ammo": 1,
+      "mushroom": 1
+    },
+    "quest_cost": {
+      "ammo": 1,
+      "mushroom": 1
+    },
+    "market_refresh_cost": {
+      "ammo": 1
+    },
+    "market_size": 4,
+    "quest_draw": 2,
+    "quest_keep": 1,
+    "quests_per_round_limit": 1,
+    "completed_quest_reuse_cost": {
+      "ammo": 1
+    },
+    "equipment_limit": {
+      "stage1": 2,
+      "stage2": 3
+    },
+    "stage2_trigger_victory_points": 6,
+    "stage2_equipment_bonus_draw": 2,
+    "polis_neutral_defense": 7,
+    "hero_speed_default": 3,
+    "resource_pool_per_type": 35,
+    "faction_tokens_per_faction": 13,
+    "scout_resource_army_action": 1,
+    "hanza_army_pass_max_tunnels": 1,
+    "phases": [
+      "events",
+      "mobilization",
+      "army_actions",
+      "hero_actions",
+      "end_of_round"
+    ],
+    "army_actions": [
+      "attack_station",
+      "attack_hero",
+      "gather_resource"
+    ],
+    "hero_actions": [
+      "buy_equipment",
+      "get_quest",
+      "exchange_resources",
+      "scout",
+      "attack_station",
+      "attack_hero"
+    ],
+    "army_lose_penalty": -1,
+    "combat_deck_size": 7,
+    "combat_hand_size": 3,
+    "combat_hidden_cards": 1
+  },
+  "round_track": {
+    "start_cell": {
+      "index": 0,
+      "produce": {
+        "pig": 2,
+        "mushroom": 2,
+        "ammo": 2
+      },
+      "note": "используется один раз, в 1-м раунде"
+    },
+    "cycle": [
+      {
+        "index": 1,
+        "resources": [
+          "mushroom",
+          "pig"
+        ],
+        "law": false,
+        "threat": false
+      },
+      {
+        "index": 2,
+        "resources": [
+          "ammo"
+        ],
+        "law": true,
+        "threat": false
+      },
+      {
+        "index": 3,
+        "resources": [],
+        "law": false,
+        "threat": true
+      },
+      {
+        "index": 4,
+        "resources": [
+          "mushroom",
+          "ammo"
+        ],
+        "law": false,
+        "threat": false
+      },
+      {
+        "index": 5,
+        "resources": [
+          "pig"
+        ],
+        "law": true,
+        "threat": false
+      },
+      {
+        "index": 6,
+        "resources": [],
+        "law": false,
+        "threat": true
+      },
+      {
+        "index": 7,
+        "resources": [
+          "pig",
+          "ammo"
+        ],
+        "law": false,
+        "threat": false
+      },
+      {
+        "index": 8,
+        "resources": [
+          "mushroom"
+        ],
+        "law": true,
+        "threat": false
+      },
+      {
+        "index": 9,
+        "resources": [],
+        "law": false,
+        "threat": true
+      }
+    ],
+    "note": "После деления 9 жетон раунда возвращается на деление 1. Если на делении 2 ресурса — каждая станция Полиса выбирает один из них. Порядок «ресурсы/закон» внутри одного деления в правилах не задан (на картинке закон и ресурс в одной ячейке).",
+    "confidence": "medium"
+  },
+  "factions": [
+    {
+      "id": "arbat",
+      "name": "Арбатская конфедерация",
+      "ability": "Нападая на нейтральные станции Полиса, сражайтесь против армии силой 6 вместо 7.",
+      "start_bonus": {
+        "type": "quest_card",
+        "amount": 1
+      },
+      "start_bonus_note": "Взять 1 карту заданий",
+      "home_stations": [
+        {
+          "station_id": "kievskaya_purple",
+          "name": "Киевская (фиолетовая)",
+          "resource": "ammo"
+        },
+        {
+          "station_id": "smolenskaya_purple",
+          "name": "Смоленская (фиолетовая)",
+          "resource": "pig"
+        },
+        {
+          "station_id": "kievskaya_blue",
+          "name": "Киевская (голубая)",
+          "resource": "mushroom"
+        }
+      ],
+      "confidence_text": "high",
+      "confidence_home_resources": "high"
+    },
+    {
+      "id": "bandits",
+      "name": "Бандиты",
+      "ability": "Когда вы защищаетесь, ваша армия побеждает в бою при равенстве сил.",
+      "start_bonus": {
+        "type": "resource",
+        "resource": "ammo",
+        "amount": 2
+      },
+      "start_bonus_note": "",
+      "home_stations": [
+        {
+          "station_id": "tretyakovskaya_orange",
+          "name": "Третьяковская (оранжевая)",
+          "resource": "mushroom"
+        },
+        {
+          "station_id": "novokuznetskaya",
+          "name": "Новокузнецкая",
+          "resource": "pig"
+        },
+        {
+          "station_id": "tretyakovskaya_yellow",
+          "name": "Третьяковская (жёлтая)",
+          "resource": "ammo"
+        }
+      ],
+      "confidence_text": "high",
+      "confidence_home_resources": "high"
+    },
+    {
+      "id": "bauman",
+      "name": "Бауманский альянс",
+      "ability": "Ваш герой побеждает в бою при равенстве сил.",
+      "start_bonus": {
+        "type": "equipment_card",
+        "amount": 1
+      },
+      "start_bonus_note": "",
+      "home_stations": [
+        {
+          "station_id": "kurskaya",
+          "name": "Курская",
+          "resource": "mushroom"
+        },
+        {
+          "station_id": "baumanskaya",
+          "name": "Бауманская",
+          "resource": "pig"
+        },
+        {
+          "station_id": "chkalovskaya",
+          "name": "Чкаловская",
+          "resource": "ammo"
+        }
+      ],
+      "confidence_text": "high",
+      "confidence_home_resources": "high"
+    },
+    {
+      "id": "c1905",
+      "name": "Конфедерация 1905 года",
+      "ability": "Перед голосованием посмотрите 2 верхние карты законов, одну поставьте на голосование, другую уберите под низ колоды. У вас +3 голоса.",
+      "start_bonus": {
+        "type": "resource",
+        "resource": "mushroom",
+        "amount": 2
+      },
+      "start_bonus_note": "",
+      "home_stations": [
+        {
+          "station_id": "begovaya",
+          "name": "Беговая",
+          "resource": "pig"
+        },
+        {
+          "station_id": "ulitsa_1905",
+          "name": "Улица 1905 года",
+          "resource": "mushroom"
+        },
+        {
+          "station_id": "barrikadnaya",
+          "name": "Баррикадная",
+          "resource": "ammo"
+        }
+      ],
+      "confidence_text": "high",
+      "confidence_home_resources": "high"
+    },
+    {
+      "id": "redline",
+      "name": "Красная линия",
+      "ability": "Для победы достаточно 9 очков победы (вместо 10).",
+      "start_bonus": {
+        "type": "resource",
+        "resource": "pig",
+        "amount": 2
+      },
+      "start_bonus_note": "",
+      "home_stations": [
+        {
+          "station_id": "okhotny_ryad",
+          "name": "Охотный ряд",
+          "resource": "ammo"
+        },
+        {
+          "station_id": "ploshchad_revolyutsii",
+          "name": "Площадь Революции",
+          "resource": "mushroom"
+        },
+        {
+          "station_id": "teatralnaya",
+          "name": "Театральная",
+          "resource": "pig"
+        }
+      ],
+      "confidence_text": "high",
+      "confidence_home_resources": "high"
+    },
+    {
+      "id": "reich",
+      "name": "Четвёртый рейх",
+      "ability": "Когда вы нападаете, ваша армия побеждает в бою при равенстве сил.",
+      "start_bonus": {
+        "type": "army_strength",
+        "value": 3
+      },
+      "start_bonus_note": "Армия начинает с силой 3 (вместо 2)",
+      "home_stations": [
+        {
+          "station_id": "pushkinskaya",
+          "name": "Пушкинская",
+          "resource": "ammo"
+        },
+        {
+          "station_id": "tverskaya",
+          "name": "Тверская",
+          "resource": "mushroom"
+        },
+        {
+          "station_id": "chekhovskaya",
+          "name": "Чеховская",
+          "resource": "pig"
+        }
+      ],
+      "confidence_text": "high",
+      "confidence_home_resources": "high"
+    }
+  ],
+  "faction_picking_rule": "2-й и следующие игроки выбирают только фракции, чья территория соседствует с уже выбранными. Пример из правил: после «Конфедерации 1905 года» — «Четвёртый рейх» или «Арбатская конфедерация»; после «Рейха» — «Арбатская конфедерация» или «Красная линия».",
+  "heroes": [
+    {
+      "id": "artyom",
+      "name": "Артём",
+      "speed": 3,
+      "strength": 2,
+      "ability": "Когда Артём атакует нейтральную станцию, можете посмотреть две верхние карты колоды угроз и выбрать для боя любую из них. Вторая карта уходит под низ колоды угроз.",
+      "confidence": "high"
+    },
+    {
+      "id": "khan",
+      "name": "Хан",
+      "speed": 3,
+      "strength": 3,
+      "ability": "Хан может покупать снаряжение, получать задания и обменивать ресурсы на станции своей фракции, как если бы это была станция Ганзы.",
+      "confidence": "high"
+    },
+    {
+      "id": "melnik",
+      "name": "Мельник",
+      "speed": 3,
+      "strength": 2,
+      "ability": "Мельник может носить дополнительную карту снаряжения (на 1-м этапе 3, на 2-м — 4).",
+      "confidence": "high"
+    },
+    {
+      "id": "sasha",
+      "name": "Саша",
+      "speed": 3,
+      "strength": 2,
+      "ability": "Если Саша находится на станции Ганзы или своей фракции, вместо действия она может произвести ресурс по вашему выбору (1 ед.).",
+      "confidence": "high"
+    },
+    {
+      "id": "anna",
+      "name": "Анна",
+      "speed": 3,
+      "strength": 3,
+      "ability": "Анна не тратит единиц скорости на переходы между станциями (тратит только на перегоны).",
+      "confidence": "high"
+    },
+    {
+      "id": "hunter",
+      "name": "Хантер",
+      "speed": 3,
+      "strength": 3,
+      "ability": "Если Хантер ранен, он перемещается на любую станцию своей фракции, но не тратит на лечение вашу следующую фазу действий героя.",
+      "confidence": "high"
+    }
+  ],
+  "laws": [
+    {
+      "id": "inflation",
+      "name": "Инфляция",
+      "text": "Карты снаряжения и заданий стоят на 1 свинью дороже.",
+      "confidence": "high"
+    },
+    {
+      "id": "taxation",
+      "name": "Налогообложение",
+      "text": "В начале фазы событий каждый игрок получает 1 дополнительный ресурс по своему выбору.",
+      "confidence": "high"
+    },
+    {
+      "id": "conversion",
+      "name": "Конверсия производства",
+      "text": "Каждое усиление армии стоит на 1 гриб дороже.",
+      "confidence": "high"
+    },
+    {
+      "id": "black_collusion",
+      "name": "Сговор с чёрными",
+      "text": "Угрозы получают +1 к силе.",
+      "confidence": "high"
+    },
+    {
+      "id": "colonization",
+      "name": "Колонизация",
+      "text": "В начале фазы событий каждый игрок (по очереди, начиная с первого) может захватить 1 нейтральную станцию, потратив по 2 единицы каждого ресурса.",
+      "confidence": "high"
+    },
+    {
+      "id": "expansion_limit",
+      "name": "Ограничение экспансии",
+      "text": "Каждый захват станции стоит на 1 патрон дороже.",
+      "confidence": "high"
+    },
+    {
+      "id": "non_aggression",
+      "name": "Пакт о ненападении",
+      "text": "Перед нападением на станцию или героя другого игрока потратьте 1 ресурс по вашему выбору.",
+      "confidence": "high"
+    }
+  ],
+  "combat_cards": [
+    {
+      "id": "march",
+      "name": "Марш-бросок",
+      "type": "attack",
+      "bonus": 2,
+      "bonus_vs_type": null,
+      "bonus_vs": null,
+      "confidence": "high"
+    },
+    {
+      "id": "maneuvers",
+      "name": "Манёвры",
+      "type": "maneuver",
+      "bonus": 1,
+      "bonus_vs_type": null,
+      "bonus_vs": null,
+      "confidence": "high"
+    },
+    {
+      "id": "counterattack",
+      "name": "Контратака",
+      "type": "defense",
+      "bonus": 2,
+      "bonus_vs_type": null,
+      "bonus_vs": null,
+      "confidence": "high"
+    },
+    {
+      "id": "raid",
+      "name": "Вылазка разведчиков",
+      "type": "attack",
+      "bonus": 1,
+      "bonus_vs_type": "defense",
+      "bonus_vs": 3,
+      "confidence": "high"
+    },
+    {
+      "id": "ambush",
+      "name": "Засада в туннелях",
+      "type": "defense",
+      "bonus": 1,
+      "bonus_vs_type": "attack",
+      "bonus_vs": 3,
+      "confidence": "high"
+    },
+    {
+      "id": "siege",
+      "name": "Осада",
+      "type": "attack",
+      "bonus": 0,
+      "bonus_vs_type": "defense",
+      "bonus_vs": 4,
+      "confidence": "high"
+    },
+    {
+      "id": "hold",
+      "name": "Глухая оборона",
+      "type": "defense",
+      "bonus": 0,
+      "bonus_vs_type": "attack",
+      "bonus_vs": 4,
+      "confidence": "high"
+    }
+  ],
+  "combat_cards_note": "Бонус применяется: если карта противника имеет тип bonus_vs_type — используется bonus_vs, иначе bonus. Подтверждено по фото всех 7 карт. Манёвры (+1) и Контратака (+2) без повышенного бонуса. Типы на картах: атака / защита / манёвры.",
+  "equipment": [
+    {
+      "id": "grenade",
+      "name": "Граната",
+      "count": 2,
+      "strength": 0,
+      "speed": 0,
+      "bonus_vs_threat_type": null,
+      "strength_vs_type": 0,
+      "text": "Сбросьте эту карту, чтобы получить +3 к силе в текущем бою (одноразовая).",
+      "one_shot": true,
+      "confidence": "high"
+    },
+    {
+      "id": "flag",
+      "name": "Флаг",
+      "count": 2,
+      "strength": 0,
+      "speed": 0,
+      "bonus_vs_threat_type": null,
+      "strength_vs_type": 0,
+      "text": "Пока ваш герой находится на вашей станции, ваша армия получает в бою +1 к силе.",
+      "one_shot": false,
+      "confidence": "high"
+    },
+    {
+      "id": "svd",
+      "name": "СВД",
+      "count": 2,
+      "strength": 1,
+      "speed": 0,
+      "bonus_vs_threat_type": null,
+      "strength_vs_type": 0,
+      "text": "Сила +1. Перед тем как ваш герой нападает на нейтральную станцию, можете посмотреть верхнюю карту колоды угроз. Если хотите, положите её под низ колоды.",
+      "one_shot": false,
+      "confidence": "high"
+    },
+    {
+      "id": "geiger",
+      "name": "Счётчик Гейгера",
+      "count": 2,
+      "strength": 1,
+      "speed": 0,
+      "bonus_vs_threat_type": "radiation",
+      "strength_vs_type": 2,
+      "text": "Сила +1 (либо +2 против радиационных угроз).",
+      "one_shot": false,
+      "confidence": "high"
+    },
+    {
+      "id": "shotgun",
+      "name": "Дробовик",
+      "count": 2,
+      "strength": 1,
+      "speed": 0,
+      "bonus_vs_threat_type": "biological",
+      "strength_vs_type": 2,
+      "text": "Сила +1 (либо +2 против биологических угроз).",
+      "one_shot": false,
+      "confidence": "high"
+    },
+    {
+      "id": "explosive",
+      "name": "Взрывчатка",
+      "count": 2,
+      "strength": 0,
+      "speed": 0,
+      "bonus_vs_threat_type": null,
+      "strength_vs_type": 0,
+      "text": "Сбросьте эту карту, если ваш герой находится на станции противника: сила армии этого противника уменьшается на 2 (но не ниже 1).",
+      "one_shot": true,
+      "confidence": "high"
+    },
+    {
+      "id": "akm",
+      "name": "АКМ",
+      "count": 2,
+      "strength": 1,
+      "speed": 0,
+      "bonus_vs_threat_type": "physical",
+      "strength_vs_type": 2,
+      "text": "Сила +1 (либо +2 против физических угроз).",
+      "one_shot": false,
+      "confidence": "high"
+    },
+    {
+      "id": "draisine",
+      "name": "Мотовоз",
+      "count": 2,
+      "strength": 0,
+      "speed": 1,
+      "bonus_vs_threat_type": null,
+      "strength_vs_type": 0,
+      "text": "Скорость +1. Станция, на которой находится ваш герой, считается принадлежащей вашей фракции, но не приносит очков победы.",
+      "one_shot": false,
+      "confidence": "high"
+    },
+    {
+      "id": "rpk",
+      "name": "Пулемёт РПК",
+      "count": 2,
+      "strength": 2,
+      "speed": -1,
+      "bonus_vs_threat_type": null,
+      "strength_vs_type": 0,
+      "text": "Сила +2, скорость −1.",
+      "one_shot": false,
+      "confidence": "high"
+    }
+  ],
+  "quests": [
+    {
+      "id": "bounty_hunter",
+      "name": "Охотник за головами",
+      "count": 2,
+      "condition": "Победите чужого героя.",
+      "special_property": "Бесплатно переместите своего героя на любую станцию (кроме заброшенных).",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "best_defense",
+      "name": "Лучшая защита",
+      "count": 2,
+      "condition": "Захватите станцию другого игрока армией.",
+      "special_property": "Любая армия получает −1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "expansion",
+      "name": "Расширение границ",
+      "count": 2,
+      "condition": "Захватите нейтральную станцию армией.",
+      "special_property": "Любая армия получает +1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "recon_in_force",
+      "name": "Разведка боем",
+      "count": 2,
+      "condition": "Захватите нейтральную станцию героем.",
+      "special_property": "Любой герой получает +1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "lone_wolf",
+      "name": "Один в поле воин",
+      "count": 2,
+      "condition": "Захватите станцию другого игрока героем.",
+      "special_property": "Любой герой получает −1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "pig_master",
+      "name": "Главный свиновод",
+      "count": 1,
+      "condition": "Накопите 5 свиней.",
+      "special_property": "Любой герой получает +1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "new_order",
+      "name": "Новый порядок",
+      "count": 2,
+      "condition": "Захватите 1 станцию Полиса.",
+      "special_property": "В этот раунд ваша армия может напасть на любую станцию (кроме станций Ганзы и заброшенных).",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "honorary_farmer",
+      "name": "Почётный фермер",
+      "count": 1,
+      "condition": "Накопите 5 грибов.",
+      "special_property": "Любой герой получает −1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "pig_trader",
+      "name": "Свиноторговец",
+      "count": 1,
+      "condition": "Накопите 5 свиней.",
+      "special_property": "Любая армия получает +1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "arsenal_guard",
+      "name": "Охранник арсенала",
+      "count": 1,
+      "condition": "Накопите 5 патронов.",
+      "special_property": "Бесплатно переместите своего героя на любую станцию (кроме заброшенных).",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "mushroom_supplier",
+      "name": "Поставщик грибов",
+      "count": 1,
+      "condition": "Накопите 5 грибов.",
+      "special_property": "Любая армия получает −1 к силе.",
+      "victory_points": 1,
+      "confidence": "high"
+    },
+    {
+      "id": "arms_dealer",
+      "name": "Торговец оружием",
+      "count": 1,
+      "condition": "Накопите 5 патронов.",
+      "special_property": "В этот раунд ваша армия может напасть на любую станцию (кроме станций Ганзы и заброшенных).",
+      "victory_points": 1,
+      "confidence": "high"
+    }
+  ],
+  "quests_note": "Особое свойство: если задание не выполнено — сбросьте карту и примените; если выполнено — заплатите 1 патрон (раз в раунд). «Любой герой/армия» — можно выбрать цель (в т.ч. противника при −1). Нельзя выполнить два задания с одинаковым условием.",
+  "threats": {
+    "stage1": [
+      {
+        "id": "rats",
+        "name": "Крысы",
+        "type": "biological",
+        "strength": 5,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 1
+        },
+        "count": 2
+      },
+      {
+        "id": "living_web",
+        "name": "Живая паутина",
+        "type": "biological",
+        "strength": 4,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 1
+        },
+        "count": 2
+      },
+      {
+        "id": "satanist",
+        "name": "Сатанист",
+        "type": "physical",
+        "strength": 5,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 1
+        },
+        "count": 2
+      },
+      {
+        "id": "bandit_gang",
+        "name": "Бандитская шайка",
+        "type": "physical",
+        "strength": 4,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 1
+        },
+        "count": 2
+      },
+      {
+        "id": "beggars",
+        "name": "Нищие",
+        "type": "physical",
+        "strength": 3,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "black_one",
+        "name": "Чёрный",
+        "type": "physical",
+        "strength": 6,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "free_equipment_or_quest"
+        },
+        "count": 1
+      },
+      {
+        "id": "mushroom_mutation",
+        "name": "Мутация грибов",
+        "type": "radiation",
+        "strength": 4,
+        "bonus_strength": 5,
+        "bonus_if_station_has_transfer": false,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "pig_mutation",
+        "name": "Мутация свиней",
+        "type": "radiation",
+        "strength": 4,
+        "bonus_strength": 5,
+        "bonus_if_station_has_transfer": true,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "radioactive_waste",
+        "name": "Радиационные отходы",
+        "type": "radiation",
+        "strength": 3,
+        "bonus_strength": 4,
+        "bonus_if_station_has_transfer": true,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "contaminated_water",
+        "name": "Заражённая вода",
+        "type": "radiation",
+        "strength": 3,
+        "bonus_strength": 4,
+        "bonus_if_station_has_transfer": false,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "winged_creature",
+        "name": "Крылатая тварь",
+        "type": "radiation",
+        "strength": 5,
+        "bonus_strength": 6,
+        "bonus_if_station_has_transfer": true,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "mutant_dog",
+        "name": "Собака-мутант",
+        "type": "radiation",
+        "strength": 5,
+        "bonus_strength": 6,
+        "bonus_if_station_has_transfer": false,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "newcomer",
+        "name": "Приезжий",
+        "type": "biological",
+        "strength": 3,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "epidemic",
+        "name": "Эпидемия",
+        "type": "biological",
+        "strength": 6,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "free_equipment_or_quest"
+        },
+        "count": 1
+      }
+    ],
+    "stage2": [
+      {
+        "id": "tunnel_worm",
+        "name": "Туннельный червь",
+        "type": "physical",
+        "strength": 7,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 2
+        },
+        "count": 2
+      },
+      {
+        "id": "librarian",
+        "name": "Библиотекарь",
+        "type": "physical",
+        "strength": 6,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 2
+        },
+        "count": 2
+      },
+      {
+        "id": "ghoul",
+        "name": "Упырь",
+        "type": "physical",
+        "strength": 5,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "gain_resource",
+          "amount": 2
+        },
+        "count": 2
+      },
+      {
+        "id": "carrion_eater",
+        "name": "Трупоед",
+        "type": "biological",
+        "strength": 5,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 2
+        },
+        "count": 2
+      },
+      {
+        "id": "phantom_giant",
+        "name": "Призрачный гигант",
+        "type": "biological",
+        "strength": 7,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 2
+        },
+        "count": 2
+      },
+      {
+        "id": "unseen_horror",
+        "name": "Незримый ужас",
+        "type": "biological",
+        "strength": 6,
+        "bonus_strength": null,
+        "bonus_if_station_has_transfer": null,
+        "reward": {
+          "type": "opponent_loses_resource",
+          "amount": 2
+        },
+        "count": 2
+      },
+      {
+        "id": "revenant",
+        "name": "Ревенант",
+        "type": "radiation",
+        "strength": 6,
+        "bonus_strength": 7,
+        "bonus_if_station_has_transfer": true,
+        "reward": {
+          "type": "free_equipment_or_quest"
+        },
+        "count": 1
+      },
+      {
+        "id": "toad",
+        "name": "Жаба",
+        "type": "radiation",
+        "strength": 6,
+        "bonus_strength": 7,
+        "bonus_if_station_has_transfer": false,
+        "reward": {
+          "type": "free_equipment_or_quest"
+        },
+        "count": 1
+      },
+      {
+        "id": "headless_mutant",
+        "name": "Безголовый мутант",
+        "type": "radiation",
+        "strength": 5,
+        "bonus_strength": 6,
+        "bonus_if_station_has_transfer": false,
+        "reward": {
+          "type": "army_plus_1_free",
+          "max": 8
+        },
+        "count": 1
+      },
+      {
+        "id": "spider_mutant",
+        "name": "Паук-мутант",
+        "type": "radiation",
+        "strength": 5,
+        "bonus_strength": 6,
+        "bonus_if_station_has_transfer": true,
+        "reward": {
+          "type": "army_plus_1_free",
+          "max": 8
+        },
+        "count": 1
+      },
+      {
+        "id": "insectoid",
+        "name": "Инсектоид",
+        "type": "radiation",
+        "strength": 7,
+        "bonus_strength": 8,
+        "bonus_if_station_has_transfer": true,
+        "reward": {
+          "type": "opponent_loses_station",
+          "amount": 1
+        },
+        "count": 1
+      },
+      {
+        "id": "shoal",
+        "name": "Косяк",
+        "type": "radiation",
+        "strength": 7,
+        "bonus_strength": 8,
+        "bonus_if_station_has_transfer": false,
+        "reward": {
+          "type": "opponent_loses_station",
+          "amount": 1
+        },
+        "count": 1
+      }
+    ],
+    "note": "Типы: physical / biological / radiation. Если bonus_if_station_has_transfer=true, сила = bonus_strength на станции с переходом; false — на станции без перехода. В источнике у Ревенанта/Жабы/Безголового/Паука не указано количество — принято по 1 (сумма стадии = 18 сходится). Сумма стадии 1 тоже = 18.",
+    "counts_check": {
+      "stage1": 18,
+      "stage2": 18
+    }
+  }
+}

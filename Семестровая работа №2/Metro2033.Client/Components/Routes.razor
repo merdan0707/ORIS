@@ -1,0 +1,17 @@
+@namespace Metro2033.Client.Components
+
+<Router AppAssembly="typeof(Metro2033.Client.App).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(MainLayout)">
+            <div class="empty-state">
+                <div class="empty-mark">◍</div>
+                <h1>Тупик в туннеле</h1>
+                <p>Такого маршрута на схеме нет.</p>
+            </div>
+        </LayoutView>
+    </NotFound>
+</Router>

@@ -1,0 +1,121 @@
+@namespace Metro2033.Client.Components
+@inject GameClient Client
+
+<div class="connect-wrap">
+    <section class="connect-hero">
+        <div class="connect-kicker rise">Сетевая партия · четыре игрока</div>
+        <h1 class="connect-title rise-2">МЕТРО<br />2033</h1>
+        <p class="connect-lead rise-3">
+            Шесть фракций делят уцелевшие тоннели московского метро. Мобилизуйте армию,
+            ведите героя по станциям, отбивайте угрозы из тьмы и голосуйте за законы.
+            Победа — по очкам влияния или под полным контролем Полиса.
+        </p>
+        <div class="connect-facts rise-4">
+            <div class="fact"><b>77</b><span>станций</span></div>
+            <div class="fact"><b>6</b><span>фракций</span></div>
+            <div class="fact"><b>6</b><span>героев</span></div>
+            <div class="fact"><b>72</b><span>карты угроз</span></div>
+            <div class="fact"><b>37</b><span>команд протокола</span></div>
+        </div>
+        <div class="connect-lines rise-4">
+            <i style="background:#E32636"></i><i style="background:#F58220"></i><i style="background:#3FA65C"></i>
+            <i style="background:#2C9CD4"></i><i style="background:#9B59B6"></i><i style="background:#F2C230"></i>
+            <i style="background:#A9742F"></i><i style="background:#E86EA0"></i>
+        </div>
+    </section>
+
+    <section class="connect-form-side">
+        <div class="panel connect-card">
+            <h2>Подключение к серверу</h2>
+
+            <div class="field-row">
+                <label class="field">
+                    <span class="field-label">Адрес сервера</span>
+                    <input class="input" @bind="Host" @bind:event="oninput" placeholder="127.0.0.1" disabled="@Client.IsBusy" />
+                </label>
+                <label class="field">
+                    <span class="field-label">Порт</span>
+                    <input class="input" @bind="PortText" @bind:event="oninput" placeholder="5050" disabled="@Client.IsBusy" />
+                </label>
+            </div>
+
+            <label class="field">
+                <span class="field-label">Никнейм</span>
+                <input class="input" @bind="Nickname" @bind:event="oninput" maxlength="24"
+                       placeholder="Сталкер" disabled="@Client.IsBusy" @onkeydown="Enter" />
+            </label>
+
+            <label class="field">
+                <span class="field-label">Почта</span>
+                <input class="input" @bind="Email" @bind:event="oninput" maxlength="64"
+                       placeholder="stalker@metro.ru" disabled="@Client.IsBusy" @onkeydown="Enter" />
+            </label>
+
+            @if (_error is not null)
+            {
+                <p class="hint err">@_error</p>
+            }
+            else if (Client.StatusKind == "err")
+            {
+                <p class="hint err">@Client.StatusText</p>
+            }
+
+            <button class="btn block lg" @onclick="() => Connect(false)" disabled="@Client.IsBusy">
+                @(Client.IsBusy ? "Подключение…" : "Войти в туннель")
+            </button>
+
+            @if (Client.StaleGameDetected)
+            {
+                <div class="panel" style="padding:12px 14px;border-color:rgba(242,194,48,.4);background:rgba(242,194,48,.07)">
+                    <p class="hint" style="color:#F8E6B4">
+                        Сервер хранит партию, в которой сейчас никого нет на связи.
+                        Её можно сбросить и открыть чистое лобби на четверых.
+                    </p>
+                    <button class="btn danger block sm" style="margin-top:9px"
+                            disabled="@Client.IsBusy" @onclick="() => Connect(true)">
+                        Сбросить сохранённую партию
+                    </button>
+                </div>
+            }
+
+            @if (Client.HasSavedSessionFor(Nickname))
+            {
+                <p class="hint">
+                    Для этого никнейма сохранён токен сессии: если сервер держит вашу
+                    партию, подключение восстановит игрока и состояние поля.
+                </p>
+            }
+            
+        </div>
+    </section>
+</div>
+
+@code {
+    private string Host = string.Empty;
+    private string PortText = "5050";
+    private string Nickname = string.Empty;
+    private string Email = string.Empty;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        Host = Client.Host;
+        PortText = Client.Port.ToString();
+        Nickname = Client.Nickname;
+        Email = Client.Email;
+    }
+
+    private async Task Enter(KeyboardEventArgs e)
+    {
+        if (e.Key is "Enter" or "NumpadEnter") await Connect(false);
+    }
+
+    private async Task Connect(bool fresh)
+    {
+        _error = null;
+        if (string.IsNullOrWhiteSpace(Nickname)) { _error = "Введите никнейм."; return; }
+        if (!GameClient.IsValidEmail(Email)) { _error = "Введите корректную почту, например stalker@metro.ru."; return; }
+        if (!int.TryParse(PortText, out int port) || port is < 1 or > 65535) { _error = "Порт должен быть числом от 1 до 65535."; return; }
+        await Client.ConnectAsync(Host, port, Nickname, Email, fresh);
+    }
+}
