@@ -94,7 +94,7 @@ public sealed class VictoryService
             player.VictoryPointTarget = string.Equals(
                 player.FactionId,
                 "redline",
-                StringComparison.Ordinal) ? 9 : 10;
+                StringComparison.Ordinal) ? 4 : 5; // test
 
             player.PolisStationsControlled = gameState.Stations.Count(
                 station => station.Type == StationType.Polis &&
