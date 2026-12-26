@@ -92,7 +92,7 @@ public sealed class GameInitializer
                 FactionName = faction.Name,
                 FactionAbility = _content.Catalog.Factions.Single(x => x.Id == faction.FactionId).Ability,
                 VictoryPoints = 3,
-                VictoryPointTarget = setup.FactionId == "redline" ? 4 : 5, //test
+                VictoryPointTarget = setup.FactionId == "redline" ? 9 : 10,
                 ArmyStrength = 2 + faction.StartingArmyBonus,
                 Ammo = 0,
                 Pigs = 0,
